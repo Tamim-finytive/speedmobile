@@ -280,6 +280,8 @@ export type QaRow = {
   techName: string | null;
   sentAt: string | null;
   qaReturns: number;
+  /** Booked in by the signed-in person (sent by newer servers only). */
+  mine?: boolean;
 };
 
 export type TeamOverview = {

@@ -47,7 +47,7 @@ function baseList() {
 
 export type TicketRow = Awaited<ReturnType<ReturnType<typeof baseList>["execute"]>>[number];
 
-export type TicketView = "open" | "in_progress" | "done" | "closed" | "all";
+export type TicketView = "open" | "in_progress" | "done" | "closed" | "all" | "qa" | "today";
 
 /** Free-text search: job sheet number, mobile digits, customer name, device. */
 function searchFilter(q: string): SQL | undefined {
@@ -111,6 +111,12 @@ export async function listTickets(opts: {
       break;
     case "closed":
       where.push(inArray(tickets.stage, CLOSED_STAGES));
+      break;
+    case "qa":
+      where.push(eq(tickets.stage, "quality_check"));
+      break;
+    case "today": // received since midnight IST
+      where.push(gte(tickets.receivedAt, new Date(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) + "T00:00:00+05:30")));
       break;
   }
   return baseList()

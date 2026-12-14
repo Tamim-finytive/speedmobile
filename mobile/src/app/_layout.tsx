@@ -87,6 +87,7 @@ function Gate() {
         <Stack.Protected guard={role === "front_desk" || role === "manager" || role === "admin"}>
           <Stack.Screen name="new-job" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
           <Stack.Screen name="search" options={{ ...sheet, title: "Job sheets" }} />
+          <Stack.Screen name="job-list" options={{ ...sheet, title: "" }} />
         </Stack.Protected>
         <Stack.Screen name="ticket/[id]" options={{ ...sheet, title: "" }} />
         <Stack.Screen name="notifications" options={{ ...sheet, title: "Notifications" }} />

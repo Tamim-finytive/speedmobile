@@ -76,6 +76,7 @@ export default function TicketScreen() {
         <View style={{ gap: 8 }}>
           <Row wrap gap={8}>
             <StagePill stage={t.stage} big />
+            <Badge text={`${t.branch.name.toUpperCase()} BRANCH`} tone="accent" />
             {t.customerViewCount > 0 && <Badge text={`Customer checked ${timeAgo(t.lastCustomerViewAt)}`} tone="info" />}
           </Row>
           <Text style={T.hero}>{device}</Text>

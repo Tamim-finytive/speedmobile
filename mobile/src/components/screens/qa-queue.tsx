@@ -24,7 +24,7 @@ export function QaQueueScreen() {
         contentContainerStyle={{ padding: S.xl, paddingBottom: 140, gap: S.md, maxWidth: 760, width: "100%", alignSelf: "center" }}
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={C.ink} />}
       >
-        <AppHeader headline={rows.length ? `${rows.length} waiting for QA` : "QA desk"} sub={<Text style={T.small}>{me?.role === "front_desk" ? "Jobs you booked in that are back from the bench." : "Every job waiting for a quality check in your branches."}</Text>} />
+        <AppHeader headline={rows.length ? `${rows.length} waiting for QA` : "QA desk"} sub={<Text style={T.small}>{me?.role === "front_desk" ? "Every job back from the bench in your branch. Jobs you booked are first." : "Every job waiting for a quality check in your branches."}</Text>} />
         {q.isLoading && <ActivityIndicator color={C.ink} />}
         {!q.isLoading && rows.length === 0 && (
           <Card>
@@ -35,16 +35,18 @@ export function QaQueueScreen() {
           <Card key={r.id} onPress={() => router.push(`/ticket/${r.id}`)} style={{ gap: 6 }}>
             <Row style={{ justifyContent: "space-between" }}>
               <Text style={T.mono}>{r.jobSheetNo}</Text>
-              {r.qaReturns > 0 && <Badge text={`RETURNED ${r.qaReturns}×`} tone="bad" />}
+              <Row gap={6}>
+                {r.mine && <Badge text="BOOKED BY YOU" tone="info" />}
+                {r.qaReturns > 0 && <Badge text={`RETURNED ${r.qaReturns}×`} tone="bad" />}
+              </Row>
             </Row>
+            <Badge text={`${r.branchName.toUpperCase()} BRANCH`} tone="accent" />
             <Text style={T.h2}>{deviceTitle(r)}</Text>
             <Text style={[T.body, { color: C.ink2 }]} numberOfLines={2}>
               {r.problemReported}
             </Text>
             <View style={{ gap: 1 }}>
-              <Text style={T.small}>
-                {r.customerName} · {r.branchName}
-              </Text>
+              <Text style={T.small}>{r.customerName}</Text>
               <Text style={T.small}>
                 Repaired by {r.techName ?? "—"} · booked by {r.creatorName ?? "—"}
                 {r.sentAt ? ` · sent ${timeAgo(r.sentAt)}` : ""}

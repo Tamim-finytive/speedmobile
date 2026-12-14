@@ -381,9 +381,9 @@ on("GET", "analytics", SUPERVISORS, async ({ actor, url }) => {
 /* ── supervision (manager + admin; the QA desk is open to the front desk too) ── */
 
 on("GET", "qa", DESK, async ({ actor }) => {
-  const rows = await getQaQueue(scopeOf(actor));
-  // Front desk sees the jobs they created; managers / admins see every job in their branches.
-  return json(actor.role === "front_desk" ? rows.filter((r) => r.createdById === actor.id) : rows);
+  const rows = (await getQaQueue(scopeOf(actor))).map((r) => ({ ...r, mine: r.createdById === actor.id }));
+  // Everyone sees every QA job in their branches; front desk gets the jobs they booked first.
+  return json(actor.role === "front_desk" ? [...rows.filter((r) => r.mine), ...rows.filter((r) => !r.mine)] : rows);
 });
 on("GET", "manage/team", SUPERVISORS, async ({ actor }) => json(await getTeamOverview(scopeOf(actor))));
 on("GET", "manage/escalations", SUPERVISORS, async ({ actor }) => json(await getEscalations(scopeOf(actor))));

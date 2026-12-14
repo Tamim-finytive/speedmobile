@@ -31,7 +31,7 @@ async function navFor(actor: Actor): Promise<{ modules: NavModule[]; settings: N
 
   const supervisor = actor.role === "manager" || actor.role === "admin";
   const [qa, low] = await Promise.all([getQaQueue(actor.branchIds), supervisor ? lowStockCount(actor.branchIds) : 0]);
-  const qaCount = actor.role === "front_desk" ? qa.filter((r) => r.createdById === actor.id).length : qa.length;
+  const qaCount = qa.length;
   const modules: NavModule[] = [
     { href: "/desk", label: "Dashboard", exact: true },
     {

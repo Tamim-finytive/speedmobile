@@ -1,7 +1,8 @@
+import { Feather } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Linking, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppHeader } from "@/components/app-header";
 import { SearchBar, useDebounced } from "@/components/job-search";
@@ -9,6 +10,7 @@ import { TicketCard } from "@/components/ticket-card";
 import { Button, Card, Empty, IconButton, KeyboardAvoid, Row, SectionTitle } from "@/components/ui";
 import { api, type TicketRow } from "@/lib/api";
 import { deviceTitle, firstName, telUrl, timeAgo, whatsappUrl } from "@/lib/format";
+import { tap } from "@/lib/haptics";
 import { useHome } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 import { C, R, S, T } from "@/lib/theme";
@@ -17,7 +19,7 @@ type Counter = {
   kind: "counter";
   readyForPickup: TicketRow[];
   recentlyChecked: TicketRow[];
-  counts: { open: number; inProgress: number; ready: number; awaitingApproval: number; deliveredToday: number; receivedToday: number };
+  counts: { open: number; inProgress: number; ready: number; qa?: number; awaitingApproval: number; deliveredToday: number; receivedToday: number };
 };
 
 /**
@@ -61,10 +63,11 @@ export default function CounterScreen() {
           <>
             {/* At-a-glance numbers */}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: S.lg }}>
-              <Stat label="Ready" value={c?.ready} tone={C.ok} />
-              <Stat label="On bench" value={c?.inProgress} />
-              <Stat label="Need approval" value={c?.awaitingApproval} tone={c?.awaitingApproval ? C.warn : undefined} />
-              <Stat label="In today" value={c?.receivedToday} />
+              <Stat label="Ready" value={c?.ready} tone={C.ok} onPress={() => router.push("/job-list?kind=ready")} />
+              <Stat label="On bench" value={c?.inProgress} onPress={() => router.push("/job-list?kind=bench")} />
+              {/* "Need approval" = waiting for the QA check at the counter (approve or send back). */}
+              <Stat label="Need approval" value={c?.qa} tone={c?.qa ? C.warn : undefined} onPress={() => router.navigate("/qa")} />
+              <Stat label="In today" value={c?.receivedToday} onPress={() => router.push("/job-list?kind=today")} />
             </View>
 
             <SectionTitle title="Ready for pickup · call them" />
@@ -137,11 +140,31 @@ export default function CounterScreen() {
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value?: number; tone?: string }) {
+function Stat({ label, value, tone, onPress }: { label: string; value?: number; tone?: string; onPress: () => void }) {
   return (
-    <View style={{ flexGrow: 1, flexBasis: "22%", minWidth: 140, backgroundColor: C.surface, borderRadius: R.md, padding: 14, borderWidth: 1, borderColor: C.line }}>
-      <Text style={{ fontSize: 28, fontWeight: "800", color: tone ?? C.ink, fontVariant: ["tabular-nums"] }}>{value ?? "–"}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value ?? 0}. Show the list.`}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        flexGrow: 1,
+        flexBasis: "22%",
+        minWidth: 140,
+        backgroundColor: pressed ? "#FAFAF8" : C.surface,
+        borderRadius: R.md,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: C.line,
+      })}
+    >
+      <Row style={{ justifyContent: "space-between" }}>
+        <Text style={{ fontSize: 28, fontWeight: "800", color: tone ?? C.ink, fontVariant: ["tabular-nums"] }}>{value ?? "–"}</Text>
+        <Feather name="chevron-right" size={18} color={C.ink2} />
+      </Row>
       <Text style={T.small}>{label}</Text>
-    </View>
+    </Pressable>
   );
 }
