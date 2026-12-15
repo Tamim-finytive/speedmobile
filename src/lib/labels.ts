@@ -29,6 +29,7 @@ export const LABEL_FIELD_KEYS = LABEL_FIELDS.map((f) => f.key) as LabelField[];
 const FIELD_LABEL = Object.fromEntries(LABEL_FIELDS.map((f) => [f.key, f.label])) as Record<LabelField, string>;
 
 export const LABEL_PRESETS = [
+  { key: "52x38", label: "52 × 38 mm", widthMm: 52, heightMm: 38 },
   { key: "50x25", label: "50 × 25 mm", widthMm: 50, heightMm: 25 },
   { key: "50x38", label: "50 × 38 mm", widthMm: 50, heightMm: 38 },
   { key: "75x50", label: "75 × 50 mm", widthMm: 75, heightMm: 50 },
@@ -54,7 +55,12 @@ export type LabelSpec = {
   rowGapMm: number;
   /** Clockwise turn of the whole sheet when printing, for printers that feed or rotate the other way. */
   rotation: LabelRotation;
+  /** Printer alignment: moves the print right (+) / left (-) and down (+) / up (-) on every label. */
+  offsetXMm: number;
+  offsetYMm: number;
 };
+
+export const MAX_OFFSET_MM = 10;
 
 export const LABEL_ROTATIONS = [0, 90, 180, 270] as const;
 export type LabelRotation = (typeof LABEL_ROTATIONS)[number];
@@ -73,10 +79,10 @@ export const SHEET_LAYOUTS = [
 ] as const;
 
 export const DEFAULT_LABEL: LabelSpec = {
-  name: "Standard 50 × 25",
-  widthMm: 50,
-  heightMm: 25,
-  gapMm: 2,
+  name: "Standard 52 × 38",
+  widthMm: 52,
+  heightMm: 38,
+  gapMm: 3,
   dpi: 203,
   fields: ["jobId", "barcode", "client", "device", "expected"],
   multiLabel: "auto",
@@ -86,6 +92,8 @@ export const DEFAULT_LABEL: LabelSpec = {
   colGapMm: 2,
   rowGapMm: 2,
   rotation: 0,
+  offsetXMm: 0,
+  offsetYMm: 0,
 };
 
 /** Laptops (device + charger) get two labels when the template is in auto mode. */
@@ -104,6 +112,16 @@ export type LabelPage = { index: number; of: number; elements: LabelElement[] };
 
 /** Edge margin scales with the label: 1.5 mm on a 50 × 25, less on tiny labels, never under 0.8 mm. */
 const marginFor = (spec: Pick<LabelSpec, "widthMm" | "heightMm">) => Math.min(2, Math.max(0.8, Math.min(spec.widthMm, spec.heightMm) * 0.06));
+/**
+ * Printable box of one label. An offset moves it and shrinks it by the same amount,
+ * so nudging the print never pushes text off the opposite edge.
+ */
+function printBox(spec: LabelSpec) {
+  const m = marginFor(spec);
+  const ox = Math.min(spec.widthMm / 4, Math.max(-spec.widthMm / 4, spec.offsetXMm));
+  const oy = Math.min(spec.heightMm / 4, Math.max(-spec.heightMm / 4, spec.offsetYMm));
+  return { x: m + Math.max(0, ox), y: m + Math.max(0, oy), w: spec.widthMm - 2 * m - Math.abs(ox), h: spec.heightMm - 2 * m - Math.abs(oy) };
+}
 /** Largest font scales with label height so short labels don't get one giant line. */
 const maxFontFor = (spec: Pick<LabelSpec, "heightMm">) => Math.min(MAX_FONT, Math.max(MIN_FONT, spec.heightMm * 0.28));
 /** Line height factor (shared with the HTML renderer). */
@@ -212,10 +230,10 @@ export function labelCopies(spec: LabelSpec, deviceType?: string | null) {
  * Label 1 carries the barcode; continuation labels repeat the Job ID heading.
  */
 export function layoutLabels(spec: LabelSpec, data: LabelData): LabelPage[] {
-  const MARGIN = marginFor(spec);
+  const box = printBox(spec);
   const maxFont = maxFontFor(spec);
-  const w = spec.widthMm - 2 * MARGIN;
-  const inner = spec.heightMm - 2 * MARGIN;
+  const w = box.w;
+  const inner = box.h;
   const wantBarcode = spec.fields.includes("barcode") && !!data.jobId;
   const bh = wantBarcode ? barcodeHeight(spec) : 0;
   const all = buildRows(spec, data);
@@ -236,11 +254,11 @@ export function layoutLabels(spec: LabelSpec, data: LabelData): LabelPage[] {
     const rows = withHead(take);
     const f = fitFont(rows, w, avail, maxFont) ?? MIN_FONT;
     const els: LabelElement[] = [];
-    if (first && wantBarcode) els.push({ kind: "barcode", x: MARGIN, y: MARGIN, w, h: bh, value: data.jobId! });
+    if (first && wantBarcode) els.push({ kind: "barcode", x: box.x, y: box.y, w, h: bh, value: data.jobId! });
     // centre the text block vertically in what is left
     const used = Number.isFinite(rowsHeight(rows, w, f)) ? rowsHeight(rows, w, f) : avail;
-    const y0 = MARGIN + top + Math.max(0, (avail - used) / 2);
-    els.push(...placeRows(rows, MARGIN, y0, w, f));
+    const y0 = box.y + top + Math.max(0, (avail - used) / 2);
+    els.push(...placeRows(rows, box.x, y0, w, f));
     pages.push(els);
     queue = queue.slice(take);
     first = false;
@@ -378,6 +396,8 @@ export function cleanSpec(s: Partial<LabelSpec>): LabelSpec {
     multiLabel: s.multiLabel === "fixed" ? "fixed" : "auto",
     copies: Math.round(n(s.copies, 1, 6, 1)),
     rotation: toRotation(s.rotation),
+    offsetXMm: n(s.offsetXMm, -MAX_OFFSET_MM, MAX_OFFSET_MM, 0),
+    offsetYMm: n(s.offsetYMm, -MAX_OFFSET_MM, MAX_OFFSET_MM, 0),
     ...fitGrid({
       widthMm: n(s.widthMm, 10, 120, DEFAULT_LABEL.widthMm),
       labelsAcross: Math.round(n(s.labelsAcross, 1, 4, 1)),

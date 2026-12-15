@@ -42,6 +42,8 @@ export async function saveLabelTemplateCore(actor: Actor, id: string | null, for
     colGapMm: Number(s(form, "colGapMm") || 2),
     rowGapMm: Number(s(form, "rowGapMm") || 2),
     rotation: toRotation(s(form, "rotation")),
+    offsetXMm: Number(s(form, "offsetXMm") || 0),
+    offsetYMm: Number(s(form, "offsetYMm") || 0),
   });
   const isDefault = form.get("isDefault") === "on" || form.get("isDefault") === "true";
 

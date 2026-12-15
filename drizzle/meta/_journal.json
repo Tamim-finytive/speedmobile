@@ -64,6 +64,13 @@
       "when": 1796900216228,
       "tag": "0008_label_rotation",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797315165963,
+      "tag": "0009_label_print_offset",
+      "breakpoints": true
     }
   ]
 }

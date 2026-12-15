@@ -17,7 +17,7 @@ export async function listLabelTemplates(scope: string[] | null) {
 export type LabelTemplate = typeof labelTemplates.$inferSelect;
 
 /** The template to print with: branch default, else global default, else built-in. */
-export async function defaultLabelFor(branchId: string): Promise<Pick<LabelTemplate, "name" | "widthMm" | "heightMm" | "gapMm" | "dpi" | "fields" | "multiLabel" | "copies" | "labelsAcross" | "labelsDown" | "colGapMm" | "rowGapMm" | "rotation"> & { id: string | null }> {
+export async function defaultLabelFor(branchId: string): Promise<Pick<LabelTemplate, "name" | "widthMm" | "heightMm" | "gapMm" | "dpi" | "fields" | "multiLabel" | "copies" | "labelsAcross" | "labelsDown" | "colGapMm" | "rowGapMm" | "rotation" | "offsetXMm" | "offsetYMm"> & { id: string | null }> {
   const rows = await db
     .select()
     .from(labelTemplates)

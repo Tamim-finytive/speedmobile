@@ -1,0 +1,3 @@
+ALTER TABLE "label_templates" ADD COLUMN "offset_x_mm" double precision DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "label_templates" ADD COLUMN "offset_y_mm" double precision DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "label_templates" ADD CONSTRAINT "label_templates_offset" CHECK ("label_templates"."offset_x_mm" between -10 and 10 and "label_templates"."offset_y_mm" between -10 and 10);

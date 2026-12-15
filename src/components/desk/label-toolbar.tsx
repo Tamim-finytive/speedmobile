@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
 import { fitLabels } from "@/components/labels/label-sheets";
-import { LABEL_ROTATIONS, type LabelRotation, type LabelSpec } from "@/lib/labels";
+import { LABEL_ROTATIONS, turnedSheet, type LabelRotation, type LabelSpec } from "@/lib/labels";
 
 export function LabelToolbar({
   ticketId,
@@ -49,6 +49,7 @@ export function LabelToolbar({
     else q.delete(k);
     router.replace(`/print/label/${ticketId}?${q}`);
   };
+  const paper = turnedSheet(spec);
   const tspl = `/print/label/${ticketId}/tspl?${new URLSearchParams({ ...(spec.id ? { template: spec.id } : {}), copies: String(copies), ...angle })}`;
 
   return (
@@ -112,7 +113,7 @@ export function LabelToolbar({
         </Link>}
       </div>
       <p className="text-[12px] text-subtle">
-        In the print dialog choose your label printer, a paper size that matches the label, Portrait layout and scale 100%. If the print
+        In the print dialog choose your label printer, paper size {Math.round(paper.widthMm * 10) / 10} × {Math.round(paper.heightMm * 10) / 10} mm, Portrait layout, scale 100% and Margins: Default. If the print
         still comes out turned, change the print angle here; save it on the template to keep it.
       </p>
     </div>

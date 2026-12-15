@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { TestPrintButton } from "@/components/labels/test-print";
 import { ActionForm, SubmitButton, useFieldErrors } from "@/components/ui/action-form";
 import { Field, Input, Select } from "@/components/ui/form";
-import { cleanSpec, LABEL_FIELDS, LABEL_LINE, LABEL_PRESETS, LABEL_ROTATIONS, labelCopies, layoutLabels, MAX_SHEET_WIDTH_MM, packSheets, SHEET_LAYOUTS, sheetSize, turnedSheet, turnTransform, type LabelData, type LabelSpec } from "@/lib/labels";
+import { cleanSpec, LABEL_FIELDS, LABEL_LINE, LABEL_PRESETS, LABEL_ROTATIONS, labelCopies, layoutLabels, MAX_OFFSET_MM, MAX_SHEET_WIDTH_MM, packSheets, SHEET_LAYOUTS, sheetSize, turnedSheet, turnTransform, type LabelData, type LabelSpec } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { deleteLabelTemplate, saveLabelTemplate } from "@/server/actions/labels";
 
@@ -117,8 +117,9 @@ export function LabelTemplateForm({ values, branches, isAdmin }: { values: Templ
         </div>
         <LabelPreview spec={spec} />
         <p className="mt-2 text-[12px] text-muted">
-          The test prints one set with the settings on this page, even before you save. In the print dialog pick a paper size that matches
-          the sheet and Portrait layout.
+          The test prints one set with the settings on this page, even before you save. The paper size in the printer’s own settings must
+          be {round(turnedSheet(spec).widthMm)} × {round(turnedSheet(spec).heightMm)} mm. With any other size the print drifts across labels. In the print dialog use Portrait, scale 100% and
+          Margins: Default.
         </p>
       </div>
     </div>
@@ -210,6 +211,19 @@ function FormFields({
           ))}
         </div>
         <p className="mt-2 text-[12px] text-muted">If labels come out sideways or upside down, turn them here and print a test label.</p>
+      </div>
+
+      <div>
+        <p className="mb-2 text-[13px] font-medium text-ink-2">Move the print</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Field label="Right (mm)">
+            <Input name="offsetXMm" type="number" min={-MAX_OFFSET_MM} max={MAX_OFFSET_MM} step={0.5} value={v.offsetXMm} onChange={(x) => set("offsetXMm", Number(x.target.value))} />
+          </Field>
+          <Field label="Down (mm)">
+            <Input name="offsetYMm" type="number" min={-MAX_OFFSET_MM} max={MAX_OFFSET_MM} step={0.5} value={v.offsetYMm} onChange={(x) => set("offsetYMm", Number(x.target.value))} />
+          </Field>
+        </div>
+        <p className="mt-2 text-[12px] text-muted">If the left edge is cut off, move the print right by 2 or 3 mm. Use a minus number to move it left or up.</p>
       </div>
 
       <SheetLayoutFields v={v} set={set} />
