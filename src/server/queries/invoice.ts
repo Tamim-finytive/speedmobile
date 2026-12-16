@@ -26,7 +26,6 @@ export async function invoiceDataFor(t: TicketDetail): Promise<InvoiceData> {
     qrSvg: await QRCode.toString(url, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff00" } }),
     // Fixed for a given job, so a reprint carries the same date.
     date: fmtDateTime(t.deliveredAt ?? t.paidAt ?? t.receivedAt),
-    jobSheetNo: t.jobSheetNo,
     invoiceNo: t.invoiceNo ?? t.jobSheetNo,
     serviceType: SERVICE_TYPE_LABEL[t.serviceType],
     expectedDelivery: t.expectedDeliveryAt ? fmtDate(t.expectedDeliveryAt) : "",

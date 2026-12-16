@@ -11,7 +11,7 @@ export const INVOICE_FIELDS = [
   { key: "serviceType", label: "Service type", on: true },
   { key: "expectedDelivery", label: "Expected Delivery Date", on: true },
   { key: "serialNumber", label: "Serial Number", on: true },
-  { key: "invoiceNo", label: "Invoice No.", on: true },
+  { key: "invoiceNo", label: "Invoice number", on: true },
   { key: "estimatedCost", label: "Estimated Cost", on: true },
   { key: "partsUsed", label: "Parts used", on: true },
   { key: "total", label: "Total Amount", on: true },
@@ -93,7 +93,6 @@ export type InvoiceData = {
   contact: string;
   qrSvg: string;
   date: string;
-  jobSheetNo: string;
   invoiceNo: string;
   serviceType: string;
   expectedDelivery: string;
@@ -123,7 +122,6 @@ export const SAMPLE_INVOICE: InvoiceData = {
   contact: "Mobile: 90000 00000 · Website: speedmobileservice.in",
   qrSvg: "",
   date: "07-12-2026 13:49",
-  jobSheetNo: "TBM-12-2026-0007",
   invoiceNo: "TBM-12-2026-0007",
   serviceType: "Carry in",
   expectedDelivery: "09-12-2026",

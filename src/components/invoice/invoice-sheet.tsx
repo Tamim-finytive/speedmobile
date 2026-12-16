@@ -14,7 +14,6 @@ export function InvoiceSheet({ d, c, id, className }: { d: InvoiceData; c: Invoi
   const rows: Row[] = [];
   const add = (k: InvoiceFieldKey, value: React.ReactNode, wide?: boolean) => on(k) && rows.push({ key: k, label: label(k), value, wide });
 
-  add("invoiceNo", d.invoiceNo);
   add("estimatedCost", money(d.estimatedCost));
   add(
     "partsUsed",
@@ -62,7 +61,7 @@ export function InvoiceSheet({ d, c, id, className }: { d: InvoiceData; c: Invoi
 
   const cell = "border border-neutral-400 px-2 py-[4px] align-top text-left font-normal";
   const signatures = (["customerSignature", "authorizedSignature"] as const).filter(on);
-  const heads = [on("serviceType") && ([label("serviceType"), d.serviceType] as const), ["Job sheet number", d.jobSheetNo] as const].filter((x) => !!x);
+  const heads = [on("serviceType") && ([label("serviceType"), d.serviceType] as const), on("invoiceNo") && ([label("invoiceNo"), d.invoiceNo] as const)].filter((x) => !!x);
 
   return (
     <article id={id} className={cn("w-[194mm] bg-white px-[9mm] py-[8mm] text-[10.5px] leading-snug text-black", className)}>
