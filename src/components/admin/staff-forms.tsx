@@ -74,8 +74,8 @@ function Fields({ v, branches, withPassword }: { v: Values; branches: Branch[]; 
         <Field label="Full name" htmlFor="name" error={e.name}>
           <Input id="name" name="name" defaultValue={v.name} required />
         </Field>
-        <Field label="Email (sign-in)" htmlFor="email" error={e.email}>
-          <Input id="email" name="email" type="email" defaultValue={v.email} autoComplete="off" required />
+        <Field label="Email or login ID" htmlFor="email" error={e.email}>
+          <Input id="email" name="email" type="text" autoCapitalize="none" spellCheck={false} defaultValue={v.email} autoComplete="off" required />
         </Field>
         <Field label="Mobile" htmlFor="phone" error={e.phone} hint="Optional">
           <Input id="phone" name="phone" inputMode="tel" defaultValue={v.phone ?? ""} className="font-mono" />

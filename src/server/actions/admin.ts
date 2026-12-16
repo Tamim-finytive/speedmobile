@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { branches, tickets, userBranches, users } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { normalizeMobile } from "@/lib/job-sheet";
+import { loginEmail } from "@/lib/login-id";
 import { getActor } from "../access";
 import type { ActionState } from "./tickets";
 
@@ -124,7 +125,7 @@ export async function deleteBranch(id: string): Promise<ActionState> {
 
 const staffSchema = z.object({
   name: z.string().trim().min(2, "Enter the full name."),
-  email: z.string().trim().toLowerCase().email("Enter a valid email."),
+  email: z.string().transform(loginEmail).pipe(z.string().email("Enter an email, or a login ID using letters and numbers.")),
   phone: opt.transform((v) => (v ? normalizeMobile(v) : null)),
   role: z.enum(["front_desk", "technician", "manager"], { message: "Choose a role." }),
   /** Every branch the person works at; the first is their primary (home) branch. */

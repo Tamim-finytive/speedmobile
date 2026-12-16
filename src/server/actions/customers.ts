@@ -16,7 +16,7 @@ const schema = z.object({
   mobile: z
     .string()
     .transform(normalizeMobile)
-    .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid 10-digit mobile number."),
+    .refine((v) => /^\d{10}$/.test(v), "Enter a 10-digit mobile number."),
   altMobile: z
     .string()
     .transform(normalizeMobile)

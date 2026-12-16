@@ -337,7 +337,6 @@ export function IntakeForm({
           <AsideMessage />
           {mode === "create" ? (
             <>
-              <TermsCheckbox />
               <div className="mt-6 flex flex-col gap-2">
                 <SubmitButton name="intent" value="print" size="lg" pendingText="Creating…" className="w-full">
                   <Printer className="size-4" />
@@ -354,7 +353,6 @@ export function IntakeForm({
             </>
           ) : (
             <div className="mt-6">
-              <input type="hidden" name="termsAcknowledged" value="on" />
               <SubmitButton size="lg" pendingText="Saving…" className="w-full">Save changes</SubmitButton>
             </div>
           )}
@@ -371,23 +369,6 @@ function todayIst() {
 function AsideMessage() {
   const state = useActionResult();
   return state?.message ? <div className="mt-5"><FormMessage state={state} /></div> : null;
-}
-
-function TermsCheckbox() {
-  const errors = useFieldErrors();
-  return (
-    <label
-      className={cn(
-        "mt-6 flex cursor-pointer gap-3 rounded-2xl border p-4 text-[13px] leading-relaxed",
-        errors.termsAcknowledged ? "border-bad/40 bg-bad-soft" : "border-line bg-canvas/60",
-      )}
-    >
-      <input type="checkbox" name="termsAcknowledged" className="mt-0.5 size-4 shrink-0 accent-[#1d1d1f]" />
-      <span className="text-ink-2">
-        Customer has read and accepts the <strong className="font-semibold text-ink">terms & conditions</strong> printed on the job sheet.
-      </span>
-    </label>
-  );
 }
 
 function Section({ n, title, description, children }: { n: string; title: React.ReactNode; description?: string; children: React.ReactNode }) {

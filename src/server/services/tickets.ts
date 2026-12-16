@@ -34,7 +34,7 @@ export const intakeSchema = z.object({
   mobile: z
     .string()
     .transform(normalizeMobile)
-    .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid 10-digit mobile number."),
+    .refine((v) => /^\d{10}$/.test(v), "Enter a 10-digit mobile number."),
   altMobile: z
     .string()
     .transform(normalizeMobile)
@@ -61,6 +61,7 @@ export const intakeSchema = z.object({
   /** HH:MM, 24 h (time picker) — mandatory. */
   expectedDeliveryTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick the expected delivery time."),
   assignedTechnicianId: optText,
+  /** Only older app versions still send this; it is recorded but never required. */
   termsAcknowledged: z.string().optional(),
   intent: z.enum(["print", "save", "label"]).default("print"),
 });
@@ -181,7 +182,6 @@ export async function createTicketCore(
   const parsed = readIntake(form);
   if (!parsed.success) return fail("Please fix the highlighted fields.", z.flattenError(parsed.error).fieldErrors);
   const d = parsed.data;
-  if (!d.termsAcknowledged) return fail("The customer must acknowledge the terms & conditions.", { termsAcknowledged: ["Required."] });
   if (!inScope(actor, d.branchId)) return fail("You can only create job sheets for your own branch.");
   const expectedDeliveryAt = deliveryAt(d.expectedDelivery, d.expectedDeliveryTime);
   if (expectedDeliveryAt.getTime() < Date.now() - 5 * 60_000) {
@@ -219,7 +219,7 @@ export async function createTicketCore(
           deviceAccountEnc: encryptSecret(d.deviceAccount),
           problemReported: d.problemReported,
           preRepairChecklist: parseChecklist(d.checklist),
-          termsAcknowledgedAt: now,
+          termsAcknowledgedAt: d.termsAcknowledged ? now : null,
           expectedDeliveryAt,
           estimatedCost: rupeesToPaise(d.estimatedCost),
           advancePaid: rupeesToPaise(d.advancePaid) ?? 0,

@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChecklistGrid, PatternGrid } from "@/components/ticket-parts";
 import { useToast } from "@/components/toast";
@@ -18,7 +18,7 @@ type Options = { branches: { id: string; name: string; nextJobSheetNo: string }[
 type Found = { id: string; name: string; altMobile: string | null; ticketCount: number; devices: { brand: string; deviceType: string; model: string; serialNumber: string | null; productConfiguration: string | null }[] } | null;
 
 const STEPS = ["Customer", "Device", "Problem", "Passcode", "Price & delivery", "Confirm"] as const;
-const FIELD_STEP: Record<string, number> = { mobile: 0, customerName: 0, altMobile: 0, brand: 1, deviceType: 1, model: 1, deviceModelId: 1, problemReported: 2, securityPattern: 3, expectedDelivery: 4, expectedDeliveryTime: 4, termsAcknowledged: 5 };
+const FIELD_STEP: Record<string, number> = { mobile: 0, customerName: 0, altMobile: 0, brand: 1, deviceType: 1, model: 1, deviceModelId: 1, problemReported: 2, securityPattern: 3, expectedDelivery: 4, expectedDeliveryTime: 4 };
 const TIMES = ["11:00", "13:00", "16:00", "18:00", "20:00"];
 const DELIVERY = [
   { label: "Today", d: 0 },
@@ -59,7 +59,6 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
     expectedDeliveryTime: "18:00",
     branchId: "",
     assignedTechnicianId: "",
-    terms: false,
   });
   const [checks, setChecks] = useState<Record<string, CheckResult>>({});
   const [showPw, setShowPw] = useState(false);
@@ -83,12 +82,12 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
 
   const valid = useMemo(
     () => [
-      /^[6-9]\d{9}$/.test(digits) && customerName.trim().length >= 2,
+      /^\d{10}$/.test(digits) && customerName.trim().length >= 2,
       !!f.brand.trim() && !!f.deviceType.trim() && !!f.model.trim(),
       f.problemReported.trim().length >= 2,
       !f.securityPattern || f.securityPattern.split("-").length >= 4,
       /^\d{4}-\d{2}-\d{2}$/.test(f.expectedDelivery) && /^([01]\d|2[0-3]):[0-5]\d$/.test(f.expectedDeliveryTime),
-      f.terms,
+      true, // confirm step has nothing to fill in
     ],
     [digits, f, customerName],
   );
@@ -117,7 +116,6 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
           expectedDeliveryTime: f.expectedDeliveryTime,
           deviceModelId: device?.id ?? "",
           assignedTechnicianId: f.assignedTechnicianId,
-          termsAcknowledged: f.terms,
         },
       }),
     onSuccess: (r) => {
@@ -362,13 +360,6 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
                 <KV k="Ready by" v={`${DELIVERY.find((d) => isoDay(d.d) === f.expectedDelivery)?.label ?? f.expectedDelivery}, ${f.expectedDeliveryTime}`} />
                 <KV k="Branch" v={branch?.name} />
               </Card>
-              <Pressable
-                onPress={() => set("terms", !f.terms)}
-                style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: R.md, borderWidth: 1.5, borderColor: f.terms ? C.ok : C.lineStrong, backgroundColor: f.terms ? C.okSoft : C.surface }}
-              >
-                <Switch value={f.terms} onValueChange={(v) => set("terms", v)} trackColor={{ true: C.ok }} />
-                <Text style={[T.body, { flex: 1 }]}>Customer has read and accepts the terms & conditions.</Text>
-              </Pressable>
             </>
           )}
         </ScrollView>

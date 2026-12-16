@@ -52,9 +52,9 @@ export default async function PrintPage({ params, searchParams }: PageProps<"/pr
     <div className="min-h-full bg-canvas py-8 print:bg-white print:py-0">
       <PrintToolbar ticketId={t.id} auto={sp.auto === "1"} />
 
-      <article className="mx-auto w-[194mm] bg-white px-[9mm] py-[8mm] text-[10.5px] leading-snug text-ink shadow-lift print:w-auto print:p-0 print:shadow-none">
+      <article id="job-sheet" className="mx-auto w-[194mm] bg-white px-[9mm] py-[8mm] text-[10.5px] leading-snug text-ink shadow-lift print:w-auto print:px-0 print:py-0 print:shadow-none print:[zoom:var(--sheet-zoom,1)]">
         {/* Header */}
-        <header className="flex items-start justify-between gap-6 border-b border-ink pb-4">
+        <header className="flex items-start justify-between gap-6 border-b border-ink pb-2.5">
           <div className="flex items-start gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/speed-logo-alt.png" alt="Speed Mobiles" className="h-[15mm] w-auto" />
@@ -69,13 +69,13 @@ export default async function PrintPage({ params, searchParams }: PageProps<"/pr
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-center">
-            <div className="size-[24mm]" dangerouslySetInnerHTML={{ __html: qr }} />
+            <div className="size-[21mm]" dangerouslySetInnerHTML={{ __html: qr }} />
             <p className="mt-1 text-[9px] font-medium">Scan this to check status</p>
           </div>
         </header>
 
         {/* Title row */}
-        <div className="mt-3 grid grid-cols-4 overflow-hidden rounded-md border border-ink/80">
+        <div className="mt-2.5 grid grid-cols-4 overflow-hidden rounded-md border border-ink/80">
           <Cell label="Job Sheet No." className="col-span-2">
             <span className="font-mono text-[14px] font-semibold">{t.jobSheetNo}</span>
           </Cell>
@@ -100,7 +100,7 @@ export default async function PrintPage({ params, searchParams }: PageProps<"/pr
               ["Condition of the product", inlineIssues(t.condition) || "—"],
             ]}
           />
-          <div className="mt-2 rounded-md border border-line-strong px-3 py-2">
+          <div className="mt-1.5 rounded-md border border-line-strong px-3 py-1.5">
             <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">Problem reported by the customer</p>
             <IssueList text={t.problemReported} className="mt-0.5 text-[11.5px] font-medium" />
           </div>
@@ -110,7 +110,7 @@ export default async function PrintPage({ params, searchParams }: PageProps<"/pr
         <Section title="Pre-repair check">
           <div className="grid grid-cols-8 overflow-hidden rounded-md border border-line-strong">
             {t.preRepairChecklist.map((c, i) => (
-              <div key={c.key} className={cn("flex flex-col items-center gap-1 px-1 py-2 text-center", i < 7 && "border-r border-line-strong")}>
+              <div key={c.key} className={cn("flex flex-col items-center gap-0.5 px-1 py-1 text-center", i < 7 && "border-r border-line-strong")}>
                 <span className="text-[9.5px]">{c.label}</span>
                 <span
                   className={cn(
@@ -141,7 +141,7 @@ export default async function PrintPage({ params, searchParams }: PageProps<"/pr
             ]}
           />
           <Grid
-            className="mt-2"
+            className="mt-1.5"
             cols={1}
             items={[
               ["Parts used", t.parts.map((p) => `${p.name}${p.quantity > 1 ? ` × ${p.quantity}` : ""}`).join(", ")],
@@ -152,7 +152,7 @@ export default async function PrintPage({ params, searchParams }: PageProps<"/pr
 
         {/* Terms */}
         <Section title="Terms & conditions">
-          <ol className="list-decimal space-y-0.5 pl-4 text-[8.8px] leading-[1.45] text-ink-2">
+          <ol className="list-decimal pl-4 text-[8.6px] leading-[1.4] text-ink-2">
             {terms.map((x) => (
               <li key={x}>{x}</li>
             ))}
@@ -160,7 +160,7 @@ export default async function PrintPage({ params, searchParams }: PageProps<"/pr
         </Section>
 
         {/* Signatures */}
-        <div className="mt-6 grid grid-cols-2 gap-16">
+        <div className="mt-2 grid grid-cols-2 gap-16">
           <div>
             <div className="h-[11mm] border-b border-ink" />
             <p className="mt-1 text-[10px]">Customer signature</p>
@@ -173,13 +173,13 @@ export default async function PrintPage({ params, searchParams }: PageProps<"/pr
         </div>
 
         {/* Device tag (tear-off) */}
-        <div className="mt-6 flex items-center gap-2 text-[9px] text-muted">
+        <div className="mt-3 flex items-center gap-2 text-[9px] text-muted">
           <span>✂</span>
           <span className="flex-1 border-t border-dashed border-ink/50" />
           <span>Device tag — keep with the device</span>
           <span className="flex-1 border-t border-dashed border-ink/50" />
         </div>
-        <section className="mt-3 grid grid-cols-[1fr_auto] gap-6 rounded-md border border-ink/80 p-3">
+        <section className="mt-2 grid break-inside-avoid grid-cols-[1fr_auto] gap-6 rounded-md border border-ink/80 p-2.5">
           <div>
             <div className="h-[11mm] w-[70mm] [&_svg]:h-full [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: barcode }} />
             <p className="mt-1 font-mono text-[13px] font-semibold">{t.jobSheetNo}</p>
@@ -213,8 +213,8 @@ export default async function PrintPage({ params, searchParams }: PageProps<"/pr
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-4 break-inside-avoid">
-      <h2 className="mb-1.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted">{title}</h2>
+    <section className="mt-2.5 break-inside-avoid">
+      <h2 className="mb-1 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted">{title}</h2>
       {children}
     </section>
   );
@@ -236,7 +236,7 @@ function Grid({ items, cols = 2, className }: { items: [string, React.ReactNode]
         <div
           key={k}
           className={cn(
-            "grid grid-cols-[38mm_1fr] items-baseline gap-2 border-line-strong px-3 py-[5px]",
+            "grid grid-cols-[38mm_1fr] items-baseline gap-2 border-line-strong px-3 py-[3.5px]",
             cols === 2 && i % 2 === 0 && "border-r",
             i >= cols && "border-t",
           )}
