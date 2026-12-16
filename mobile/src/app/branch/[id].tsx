@@ -26,8 +26,6 @@ function BranchForm({ b }: { b: BranchRow }) {
     jobIdReset: b.jobIdReset ?? "monthly",
     jobSheetPrefix: b.jobSheetPrefix,
     jobSheetNextSeq: String(b.jobSheetNextSeq),
-    invoicePrefix: b.invoicePrefix ?? "",
-    invoiceNextSeq: String(b.invoiceNextSeq),
     phone: b.phone ?? "",
     altPhone: b.altPhone ?? "",
     isActive: b.isActive,
@@ -79,21 +77,13 @@ function BranchForm({ b }: { b: BranchRow }) {
           <Chip label="Every year" selected={f.jobIdReset === "yearly"} onPress={() => setF({ ...f, jobIdReset: "yearly" })} />
           <Chip label="Never" selected={f.jobIdReset === "never"} onPress={() => setF({ ...f, jobIdReset: "never" })} />
         </Row>
-        <Text style={[T.label, { marginTop: 6 }]}>Legacy numbering · invoices</Text>
+        <Text style={[T.label, { marginTop: 6 }]}>Legacy numbering</Text>
         <Row gap={10}>
           <View style={{ flex: 1.4 }}>
             <Input label="Prefix" value={f.jobSheetPrefix} onChangeText={(v) => setF({ ...f, jobSheetPrefix: v.toUpperCase().replace(/[^A-Z0-9]/g, "") })} autoCapitalize="characters" error={errors.jobSheetPrefix?.[0]} />
           </View>
           <View style={{ flex: 1 }}>
             <Input label="Next no." value={f.jobSheetNextSeq} onChangeText={(v) => setF({ ...f, jobSheetNextSeq: v.replace(/\D/g, "") })} keyboardType="number-pad" error={errors.jobSheetNextSeq?.[0]} />
-          </View>
-        </Row>
-        <Row gap={10}>
-          <View style={{ flex: 1.4 }}>
-            <Input label="Invoice prefix" value={f.invoicePrefix} onChangeText={(v) => setF({ ...f, invoicePrefix: v.toUpperCase() })} autoCapitalize="characters" error={errors.invoicePrefix?.[0]} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Input label="Next invoice" value={f.invoiceNextSeq} onChangeText={(v) => setF({ ...f, invoiceNextSeq: v.replace(/\D/g, "") })} keyboardType="number-pad" error={errors.invoiceNextSeq?.[0]} />
           </View>
         </Row>
       </Card>

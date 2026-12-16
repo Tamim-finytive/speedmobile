@@ -107,6 +107,7 @@ async function main() {
       .insert(s.tickets)
       .values({
         jobSheetNo: formatJobSheetNo(b.prefix, b.seq),
+        invoiceNo: formatJobSheetNo(b.prefix, b.seq),
         jobSheetSeq: b.seq,
         branchId: d.branch.id,
         statusKey: generateStatusKey(),

@@ -201,6 +201,7 @@ export async function createTicketCore(
         .insert(tickets)
         .values({
           jobSheetNo: job.no,
+          invoiceNo: job.no, // the invoice carries the job sheet number
           jobSheetSeq: job.seq,
           branchId: d.branchId,
           statusKey: generateStatusKey(),

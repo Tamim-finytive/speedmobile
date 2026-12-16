@@ -12,7 +12,6 @@ import {
   addPart,
   addRemark,
   assignTechnician,
-  issueInvoice,
   removePart,
   updateBilling,
   revealCredentials,
@@ -393,14 +392,6 @@ export function BillingForm({
       <div className="flex justify-end">
         <SubmitButton size="sm" variant="secondary" pendingText="Saving…">Save</SubmitButton>
       </div>
-    </ActionForm>
-  );
-}
-
-export function IssueInvoiceButton({ ticketId }: { ticketId: string }) {
-  return (
-    <ActionForm action={() => issueInvoice(ticketId)} confirm="Issue the next invoice number for this job?">
-      <SubmitButton size="sm" variant="subtle" pendingText="Issuing…">Issue invoice no.</SubmitButton>
     </ActionForm>
   );
 }

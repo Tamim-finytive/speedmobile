@@ -15,7 +15,7 @@ export default async function NewBranchPage() {
       <div className="mt-3">
         <PageHeader title="New branch" />
       </div>
-      <BranchForm action={saveBranch.bind(null, null)} values={{ jobSheetNextSeq: 1, invoiceNextSeq: 1, website: "speedmobileservice.in" }} submitLabel="Create branch" />
+      <BranchForm action={saveBranch.bind(null, null)} values={{ jobSheetNextSeq: 1, website: "speedmobileservice.in" }} submitLabel="Create branch" />
     </div>
   );
 }

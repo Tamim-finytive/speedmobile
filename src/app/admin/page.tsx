@@ -57,7 +57,7 @@ export default async function AdminHome() {
 
         <div className="flex flex-col gap-4">
           {[
-            { href: "/settings/branches", icon: Building2, title: "Branches", body: "Addresses, job sheet numbering, invoice prefixes and printed terms." },
+            { href: "/settings/branches", icon: Building2, title: "Branches", body: "Addresses, job sheet numbering and printed terms." },
             { href: "/settings/staff", icon: Users, title: "Staff accounts", body: "Create, edit, deactivate Front Desk and Technician logins." },
             { href: "/desk", icon: ArrowUpRight, title: "Front desk", body: "Open the operational dashboard across all branches." },
           ].map(({ href, icon: Icon, title, body }) => (

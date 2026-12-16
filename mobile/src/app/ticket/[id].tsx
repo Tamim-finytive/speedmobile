@@ -151,7 +151,7 @@ export default function TicketScreen() {
         </Card>
 
         {caps.assign && <AssignBlock t={t} techs={techs.data ?? []} onAssign={(technicianId) => post.mutate({ path: "assign", body: { technicianId } })} />}
-        {caps.billing && <BillingBlock t={t} onSave={(body) => post.mutate({ path: "billing", body })} onInvoice={() => post.mutate({ path: "invoice", method: "POST" })} />}
+        {caps.billing && <BillingBlock t={t} onSave={(body) => post.mutate({ path: "billing", body })} />}
         <PartsBlock t={t} onAdd={(body) => post.mutate({ path: "parts", body })} onRemove={(partId) => post.mutate({ path: `parts/${partId}`, method: "DELETE" })} />
         <WorkLogList t={t} />
         {caps.remark && <RemarkBlock t={t} techs={(techs.data ?? []).filter((x) => x.id !== me?.id)} canTag={caps.tag} onPost={(body) => post.mutate({ path: "remarks", body })} busy={post.isPending} />}
@@ -209,7 +209,7 @@ function AssignBlock({ t, techs, onAssign }: { t: TicketDetail; techs: Tech[]; o
   );
 }
 
-function BillingBlock({ t, onSave, onInvoice }: { t: TicketDetail; onSave: (b: object) => void; onInvoice: () => void }) {
+function BillingBlock({ t, onSave }: { t: TicketDetail; onSave: (b: object) => void }) {
   const p2r = (p: number | null) => (p == null ? "" : String(p / 100));
   const [est, setEst] = useState(p2r(t.estimatedCost));
   const [fin, setFin] = useState(p2r(t.finalAmount));
@@ -225,7 +225,7 @@ function BillingBlock({ t, onSave, onInvoice }: { t: TicketDetail; onSave: (b: o
   const okDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
   return (
     <>
-      <SectionTitle title="Bill & warranty" right={t.invoiceNo ? <Badge text={`INV ${t.invoiceNo}`} /> : <Text style={{ color: C.info, fontWeight: "700" }} onPress={onInvoice}>Issue invoice no.</Text>} />
+      <SectionTitle title="Bill & warranty" right={t.invoiceNo ? <Badge text={`INV ${t.invoiceNo}`} /> : undefined} />
       <Card style={{ gap: 14 }}>
         <Row gap={10}>
           <View style={{ flex: 1 }}>

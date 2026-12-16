@@ -109,7 +109,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/admin/fi
                     <tr key={j.id} className="hover:bg-canvas/60">
                       <td className="px-6 py-3">
                         <Link href={`/desk/tickets/${j.id}`} className="font-mono text-[12.5px] font-medium hover:underline">{j.jobSheetNo}</Link>
-                        <p className="text-[12px] text-muted">{j.invoiceNo ?? "No invoice"} · {fmtDate(j.deliveredAt)}</p>
+                        <p className="text-[12px] text-muted">{j.invoiceNo && j.invoiceNo !== j.jobSheetNo ? `${j.invoiceNo} · ` : ""}{fmtDate(j.deliveredAt)}</p>
                       </td>
                       <td className="max-w-[260px] px-3 py-3">
                         <p className="truncate">{j.customerName}</p>

@@ -65,7 +65,7 @@ export default async function WarrantyPage({ searchParams }: PageProps<"/desk/wa
                 <div className="text-right text-[13px] text-muted">
                   <p>Received {fmtDate(j.receivedAt)}</p>
                   <p>Delivered {j.deliveredAt ? fmtDate(j.deliveredAt) : "—"}</p>
-                  {j.invoiceNo && <p>Invoice {j.invoiceNo}</p>}
+                  {j.invoiceNo && j.invoiceNo !== j.jobSheetNo && <p>Invoice {j.invoiceNo}</p>}
                   <p className="mt-1 font-medium text-ink">
                     Job warranty {j.warrantyMonths ? `${j.warrantyMonths} mo` : "none"}
                     {j.warrantyExpiresAt ? ` · until ${fmtDate(j.warrantyExpiresAt)}` : ""}

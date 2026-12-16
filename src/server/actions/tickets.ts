@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
-import { branches, customers, payments, ticketEvents, ticketParts, ticketTags, tickets } from "@/db/schema";
+import { customers, payments, ticketEvents, ticketParts, ticketTags, tickets } from "@/db/schema";
 import { WARRANTY_OPTIONS, normalizeMobile, type TicketStage } from "@/lib/job-sheet";
 import { DESK_ROLES } from "@/lib/permissions";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
@@ -280,29 +280,6 @@ export async function updateBilling(ticketId: string, _prev: ActionState, form: 
     });
     await setPartWarrantiesCore(actor, ticketId, partWarranty);
     return done("Saved.");
-  });
-  refresh();
-  return res as ActionState;
-}
-
-export async function issueInvoice(ticketId: string): Promise<ActionState> {
-  const actor = await getActor(...DESK_ROLES);
-  const res = await guard(async () => {
-    const { ticket } = await authorizeTicket(actor, ticketId, "billing");
-    const current = await db.query.tickets.findFirst({ where: eq(tickets.id, ticketId), columns: { invoiceNo: true } });
-    if (current?.invoiceNo) return fail(`Invoice ${current.invoiceNo} already issued.`);
-    return db.transaction(async (tx) => {
-      const [b] = await tx
-        .update(branches)
-        .set({ invoiceNextSeq: sql`${branches.invoiceNextSeq} + 1` })
-        .where(and(eq(branches.id, ticket.branchId), sql`${branches.invoicePrefix} is not null`))
-        .returning({ prefix: branches.invoicePrefix, seq: sql<number>`${branches.invoiceNextSeq} - 1` });
-      if (!b?.prefix) throw new Error("Set an invoice prefix for this branch (Admin → Branches) first.");
-      const invoiceNo = `${b.prefix}/${b.seq}`;
-      await tx.update(tickets).set({ invoiceNo }).where(eq(tickets.id, ticketId));
-      await tx.insert(ticketEvents).values({ ticketId, type: "estimate_change", body: `Invoice ${invoiceNo} issued`, authorId: actor.id });
-      return done(`Invoice ${invoiceNo} issued.`);
-    });
   });
   refresh();
   return res as ActionState;

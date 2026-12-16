@@ -21,8 +21,6 @@ export type BranchValues = {
   jobIdReset?: "monthly" | "yearly" | "never";
   jobSheetPrefix?: string;
   jobSheetNextSeq?: number;
-  invoicePrefix?: string | null;
-  invoiceNextSeq?: number;
   isActive?: boolean;
 };
 
@@ -81,12 +79,10 @@ function Inner({ v }: { v: BranchValues }) {
         </div>
       </Group>
 
-      <Group title="Legacy numbering" description="The old paper-book format PREFIX/NUMBER — used for invoices and as a fallback if a branch has no Location ID.">
+      <Group title="Legacy numbering" description="The old paper-book format PREFIX/NUMBER — used only if a branch has no Location ID. Invoices use the job sheet number.">
         <div className="grid gap-4 sm:grid-cols-2">
           {f("jobSheetPrefix", "Job sheet prefix", { required: true, className: "font-mono uppercase", placeholder: "S1800002026" })}
           {f("jobSheetNextSeq", "Next job sheet number", { type: "number", min: 1, required: true, className: "font-mono" })}
-          {f("invoicePrefix", "Invoice prefix", { className: "font-mono uppercase", placeholder: "TBM-INV" })}
-          {f("invoiceNextSeq", "Next invoice number", { type: "number", min: 1, className: "font-mono" })}
         </div>
       </Group>
 

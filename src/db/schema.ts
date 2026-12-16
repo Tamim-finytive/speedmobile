@@ -98,7 +98,7 @@ export const branches = pgTable(
      */
     jobSheetPrefix: text("job_sheet_prefix").notNull().unique(),
     jobSheetNextSeq: integer("job_sheet_next_seq").notNull().default(1),
-    /** Same idea for "Invoice No.", issued at billing. */
+    /** No longer used: invoices carry the job sheet number. Kept for already-issued numbers. */
     invoicePrefix: text("invoice_prefix"),
     invoiceNextSeq: integer("invoice_next_seq").notNull().default(1),
 
@@ -338,7 +338,7 @@ export const tickets = pgTable(
     estimatedCost: integer("estimated_cost"), //   "Estimated Cost" ₹3,800.00 → 380000
     finalAmount: integer("final_amount"),
     advancePaid: integer("advance_paid").notNull().default(0),
-    /** "Invoice No." — issued at billing from branch.invoicePrefix/NextSeq. */
+    /** "Invoice No." — the job sheet number, set at creation (older jobs may hold a separately issued one). */
     invoiceNo: text("invoice_no").unique(),
 
     // ── Warranty (set at completion) ─────────────────────────────────────

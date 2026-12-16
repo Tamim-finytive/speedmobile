@@ -313,7 +313,6 @@ on("POST", "tickets/:id/billing", DESK, async ({ params, body }) => {
   for (const [id, m] of Object.entries((partWarranty ?? {}) as Record<string, unknown>)) form.set(`partWarranty.${id}`, String(m ?? ""));
   return fromState(await ticketActions.updateBilling(params[0], null, form));
 });
-on("POST", "tickets/:id/invoice", DESK, async ({ params }) => fromState(await ticketActions.issueInvoice(params[0])));
 
 on("POST", "tickets", DESK, async ({ actor, body }) => {
   const r = await createTicketCore(actor, toForm({ intent: "save", ...(await body()) }));

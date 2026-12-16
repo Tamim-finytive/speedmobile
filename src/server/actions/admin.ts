@@ -43,10 +43,6 @@ const branchSchema = z.object({
     .toUpperCase()
     .regex(/^[A-Z0-9]{2,20}$/, "2–20 letters or digits, no spaces."),
   jobSheetNextSeq: z.coerce.number().int().min(1, "Must be 1 or more."),
-  invoicePrefix: opt
-    .transform((v) => v?.toUpperCase() ?? null)
-    .refine((v) => !v || /^[A-Z0-9-]{2,20}$/.test(v), "2–20 letters, digits or dashes."),
-  invoiceNextSeq: z.coerce.number().int().min(1, "Must be 1 or more."),
   locationCode: opt
     .transform((v) => v?.toUpperCase() ?? null)
     .refine((v) => !v || /^[A-Z][A-Z0-9]{1,9}$/.test(v), "2–10 letters/digits, starting with a letter (e.g. TBM)."),
@@ -62,7 +58,7 @@ function readBranch(f: FormData) {
 }
 
 /** The next number must be above every job sheet already issued with this prefix. */
-async function checkSequence(prefix: string, next: number, invoicePrefix: string | null, invoiceNext: number, branchId?: string) {
+async function checkSequence(prefix: string, next: number, branchId?: string) {
   const errors: Record<string, string[]> = {};
   const clash = await db.query.branches.findFirst({
     where: and(eq(branches.jobSheetPrefix, prefix), branchId ? ne(branches.id, branchId) : undefined),
@@ -71,11 +67,6 @@ async function checkSequence(prefix: string, next: number, invoicePrefix: string
   if (clash) errors.jobSheetPrefix = [`Already used by ${clash.name}.`];
   const [{ top }] = await db.select({ top: max(tickets.jobSheetSeq) }).from(tickets).where(like(tickets.jobSheetNo, `${prefix}/%`));
   if (top != null && next <= top) errors.jobSheetNextSeq = [`${prefix}/${top} is already issued — use ${top + 1} or higher.`];
-  if (invoicePrefix) {
-    const issued = await db.select({ no: tickets.invoiceNo }).from(tickets).where(like(tickets.invoiceNo, `${invoicePrefix}/%`));
-    const topInv = Math.max(0, ...issued.map((r) => Number(r.no?.split("/").pop()) || 0));
-    if (topInv && invoiceNext <= topInv) errors.invoiceNextSeq = [`${invoicePrefix}/${topInv} is already issued — use ${topInv + 1} or higher.`];
-  }
   return Object.keys(errors).length ? ({ ok: false, message: "Please fix the highlighted fields.", errors } as ActionState) : null;
 }
 
@@ -84,7 +75,7 @@ export async function saveBranch(id: string | null, _prev: ActionState, form: Fo
   const p = readBranch(form);
   if (!p.success) return invalid(p.error);
   const d = p.data;
-  const seqErr = await checkSequence(d.jobSheetPrefix, d.jobSheetNextSeq, d.invoicePrefix, d.invoiceNextSeq, id ?? undefined);
+  const seqErr = await checkSequence(d.jobSheetPrefix, d.jobSheetNextSeq, id ?? undefined);
   if (seqErr) return seqErr;
   if (d.locationCode) {
     const clash = await db.query.branches.findFirst({

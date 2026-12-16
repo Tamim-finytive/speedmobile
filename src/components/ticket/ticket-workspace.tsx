@@ -34,7 +34,6 @@ import {
   BillingForm,
   CopyButton,
   CredentialsReveal,
-  IssueInvoiceButton,
   RemarkComposer,
   RemovePartButton,
   StageControl,
@@ -311,7 +310,7 @@ export function TicketWorkspace({
           <Card>
             <CardHeader
               title="Cost & warranty"
-              action={t.invoiceNo ? <Pill tone="neutral">Invoice {t.invoiceNo}</Pill> : caps.billing ? <IssueInvoiceButton ticketId={t.id} /> : null}
+              action={t.invoiceNo ? <Pill tone="neutral">Invoice {t.invoiceNo}</Pill> : null}
             />
             <div className="px-6 pb-6">
               {caps.billing ? (
