@@ -5,6 +5,7 @@ import {
   AtSign,
   BadgeCheck,
   CircleDot,
+  ChevronDown,
   ClipboardCheck,
   Eye,
   FilePlus2,
@@ -126,8 +127,15 @@ export function TicketWorkspace({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        {/* Main column */}
+        {/* Main column: what staff fill in, in the order the job moves */}
         <div className="flex min-w-0 flex-col gap-6">
+          {caps.qaLocked && !caps.qa && (
+            <div className="flex items-start gap-3 rounded-2xl border border-info/20 bg-info-soft px-5 py-4 text-[14px] text-info">
+              <Lock className="mt-0.5 size-4 shrink-0" />
+              <span>At the QA desk. Editing is locked until the front desk or branch manager approves or sends it back.</span>
+            </div>
+          )}
+
           <Card>
             <CardHeader title={`${t.brand} ${t.deviceType} ${t.model}`} description={t.productConfiguration ?? undefined} />
             <div className="px-6 pb-6">
@@ -147,68 +155,6 @@ export function TicketWorkspace({
               />
             </div>
           </Card>
-
-          <Card>
-            <CardHeader title="Pre-repair check" description="Recorded at intake with the customer." />
-            <ul className="grid grid-cols-2 gap-px border-t border-line/80 bg-line/80 sm:grid-cols-4">
-              {t.preRepairChecklist.map((c) => (
-                <li key={c.key} className="flex flex-col gap-1.5 bg-surface px-5 py-4">
-                  <span className="text-[13px] text-ink-2">{c.label}</span>
-                  <span
-                    className={cn(
-                      "text-[12px] font-medium",
-                      c.result === "working" && "text-ok",
-                      c.result === "not_working" && "text-bad",
-                      c.result === "not_tested" && "text-subtle",
-                    )}
-                  >
-                    {c.result === "working" ? "✓ Working" : c.result === "not_working" ? "✕ Not working" : "— Not tested"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-
-          {t.workLogs.length > 0 && (
-            <Card>
-              <CardHeader title="Work log" description="Action & proof recorded by the technician at every step." />
-              <ul className="divide-y divide-line/80 border-t border-line/80">
-                {t.workLogs.map((w) => (
-                  <li key={w.id} className="px-6 py-4">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
-                      <span className="font-medium">{w.action}</span>
-                      <span className="text-subtle tabular-nums">{fmtDateTime(w.createdAt)}</span>
-                    </div>
-                    <p className="mt-1 whitespace-pre-wrap text-[14px] text-ink-2">{w.proof}</p>
-                    <p className="mt-1 text-[12px] text-muted">
-                      {w.author?.name ?? "—"}
-                      {w.fromStage && w.toStage && w.fromStage !== w.toStage ? ` · ${STAGE_LABEL[w.fromStage]} → ${STAGE_LABEL[w.toStage]}` : ""}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-
-          <Card>
-            <CardHeader title="Remarks & activity" description="Internal unless marked as shown to the customer." />
-            {caps.remark && (
-              <div className="border-y border-line/80 bg-canvas/40 px-6 py-5">
-                <RemarkComposer ticketId={t.id} canTag={caps.tag} technicians={technicians} selfId={actor.id} />
-              </div>
-            )}
-            <Timeline t={t} />
-          </Card>
-        </div>
-
-        {/* Side column */}
-        <div className="flex flex-col gap-6">
-          {caps.qaLocked && !caps.qa && (
-            <div className="flex items-start gap-3 rounded-2xl border border-info/20 bg-info-soft px-5 py-4 text-[14px] text-info">
-              <Lock className="mt-0.5 size-4 shrink-0" />
-              <span>At the QA desk. Editing is locked until the front desk or branch manager approves or sends it back.</span>
-            </div>
-          )}
 
           {caps.qa && (
             <Card>
@@ -235,35 +181,6 @@ export function TicketWorkspace({
             </Card>
           )}
 
-          {caps.payment && (
-            <Card>
-              <CardHeader title={<span className="inline-flex items-center gap-2"><Wallet className="size-4 text-accent" /> Payment</span>} />
-              <div className="px-6 pb-6">
-                <PaymentPanel ticketId={t.id} due={Math.max(0, balance)} />
-                {t.advanceMode && (
-                  <p className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-[13px]">
-                    <span><span className="font-medium">Advance · {PAYMENT_MODE_LABEL[t.advanceMode]}</span>{t.advanceReference && <span className="ml-1.5 font-mono text-[12px] text-muted">{t.advanceReference}</span>}</span>
-                    <span className="font-semibold tabular-nums">{formatINR(t.advancePaid - t.payments.reduce((a, p) => a + p.amount, 0), { decimals: true })}</span>
-                  </p>
-                )}
-                {t.payments.length > 0 && (
-                  <ul className="mt-4 divide-y divide-line border-t border-line text-[13px]">
-                    {t.payments.map((p) => (
-                      <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-                        <span className="min-w-0">
-                          <span className="font-medium">{PAYMENT_MODE_LABEL[p.mode]}</span>
-                          {p.reference && <span className="ml-1.5 font-mono text-[12px] text-muted">{p.reference}</span>}
-                          <span className="block text-[11px] text-subtle">{p.receivedBy?.name ?? "—"} · {fmtDateTime(p.createdAt)}</span>
-                        </span>
-                        <span className="font-semibold tabular-nums">{formatINR(p.amount, { decimals: true })}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </Card>
-          )}
-
           <Card>
             <CardHeader title="Technician" />
             <div className="px-6 pb-6">
@@ -285,39 +202,6 @@ export function TicketWorkspace({
               )}
             </div>
           </Card>
-
-          <Card>
-            <CardHeader title="Customer" action={actor.role !== "technician" && <Link href={`/desk/customers/${t.customer.id}`} className="text-[13px] text-muted hover:text-ink">View →</Link>} />
-            <div className="px-6 pb-6">
-              <DL
-                items={[
-                  ["Name", t.customer.name],
-                  ["Mobile", <span key="m" className="font-mono">{t.customer.mobile}</span>],
-                  ...(t.customer.altMobile ? [["Alternate", <span key="a" className="font-mono">{t.customer.altMobile}</span>] as [string, React.ReactNode]] : []),
-                ]}
-              />
-            </div>
-          </Card>
-
-          {(caps.revealCredentials || t.credentialsPurgedAt) && (
-            <Card>
-              <CardHeader title={<span className="inline-flex items-center gap-2"><KeyRound className="size-4 text-accent" /> Device password & pattern</span>} />
-              <div className="px-6 pb-6">
-                <CredentialsReveal
-                  ticketId={t.id}
-                  hasPassword={!!t.devicePasswordEnc}
-                  hasPattern={!!t.securityPatternEnc}
-                  hasAccount={!!t.deviceAccountEnc}
-                  purged={!!t.credentialsPurgedAt}
-                />
-                {reveals.length > 0 && (
-                  <p className="mt-3 text-[11px] text-subtle">
-                    Last viewed by {reveals[0].by ?? "—"} {timeAgo(reveals[0].at)}
-                  </p>
-                )}
-              </div>
-            </Card>
-          )}
 
           <Card>
             <CardHeader
@@ -401,6 +285,126 @@ export function TicketWorkspace({
               )}
             </div>
           </Card>
+
+          {caps.payment && (
+            <Card>
+              <CardHeader title={<span className="inline-flex items-center gap-2"><Wallet className="size-4 text-accent" /> Payment</span>} />
+              <div className="px-6 pb-6">
+                {t.finalAmount == null && t.estimatedCost == null ? (
+                  <p className="text-[13px] text-muted">Add the price under Cost & warranty first, then take the payment here.</p>
+                ) : (
+                  <PaymentPanel ticketId={t.id} due={Math.max(0, balance)} />
+                )}
+                {t.advanceMode && (
+                  <p className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-[13px]">
+                    <span><span className="font-medium">Advance · {PAYMENT_MODE_LABEL[t.advanceMode]}</span>{t.advanceReference && <span className="ml-1.5 font-mono text-[12px] text-muted">{t.advanceReference}</span>}</span>
+                    <span className="font-semibold tabular-nums">{formatINR(t.advancePaid - t.payments.reduce((a, p) => a + p.amount, 0), { decimals: true })}</span>
+                  </p>
+                )}
+                {t.payments.length > 0 && (
+                  <ul className="mt-4 divide-y divide-line border-t border-line text-[13px]">
+                    {t.payments.map((p) => (
+                      <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+                        <span className="min-w-0">
+                          <span className="font-medium">{PAYMENT_MODE_LABEL[p.mode]}</span>
+                          {p.reference && <span className="ml-1.5 font-mono text-[12px] text-muted">{p.reference}</span>}
+                          <span className="block text-[11px] text-subtle">{p.receivedBy?.name ?? "—"} · {fmtDateTime(p.createdAt)}</span>
+                        </span>
+                        <span className="font-semibold tabular-nums">{formatINR(p.amount, { decimals: true })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </Card>
+          )}
+        </div>
+
+        {/* Side column: reference details and the log */}
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card>
+            <CardHeader title="Customer" action={actor.role !== "technician" && <Link href={`/desk/customers/${t.customer.id}`} className="text-[13px] text-muted hover:text-ink">View →</Link>} />
+            <div className="px-6 pb-6">
+              <DL
+                items={[
+                  ["Name", t.customer.name],
+                  ["Mobile", <span key="m" className="font-mono">{t.customer.mobile}</span>],
+                  ...(t.customer.altMobile ? [["Alternate", <span key="a" className="font-mono">{t.customer.altMobile}</span>] as [string, React.ReactNode]] : []),
+                ]}
+              />
+            </div>
+          </Card>
+
+          {(caps.revealCredentials || t.credentialsPurgedAt) && (
+            <Card>
+              <CardHeader title={<span className="inline-flex items-center gap-2"><KeyRound className="size-4 text-accent" /> Device password & pattern</span>} />
+              <div className="px-6 pb-6">
+                <CredentialsReveal
+                  ticketId={t.id}
+                  hasPassword={!!t.devicePasswordEnc}
+                  hasPattern={!!t.securityPatternEnc}
+                  hasAccount={!!t.deviceAccountEnc}
+                  purged={!!t.credentialsPurgedAt}
+                />
+                {reveals.length > 0 && (
+                  <p className="mt-3 text-[11px] text-subtle">
+                    Last viewed by {reveals[0].by ?? "—"} {timeAgo(reveals[0].at)}
+                  </p>
+                )}
+              </div>
+            </Card>
+          )}
+
+          <FoldCard title="Pre-repair check" closed={<ChecklistSummary items={t.preRepairChecklist} />}>
+            <ul className="grid grid-cols-2 gap-px border-t border-line/80 bg-line/80">
+              {t.preRepairChecklist.map((c) => (
+                <li key={c.key} className="flex flex-col gap-1.5 bg-surface px-5 py-3">
+                  <span className="text-[13px] text-ink-2">{c.label}</span>
+                  <span
+                    className={cn(
+                      "text-[12px] font-medium",
+                      c.result === "working" && "text-ok",
+                      c.result === "not_working" && "text-bad",
+                      c.result === "not_tested" && "text-subtle",
+                    )}
+                  >
+                    {c.result === "working" ? "✓ Working" : c.result === "not_working" ? "✕ Not working" : "— Not tested"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </FoldCard>
+
+          {t.workLogs.length > 0 && (
+            <Card>
+              <CardHeader title="Work log" description="Action & proof recorded by the technician at every step." />
+              <ul className="divide-y divide-line/80 border-t border-line/80">
+                {t.workLogs.map((w) => (
+                  <li key={w.id} className="px-6 py-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+                      <span className="font-medium">{w.action}</span>
+                      <span className="text-subtle tabular-nums">{fmtDateTime(w.createdAt)}</span>
+                    </div>
+                    <p className="mt-1 whitespace-pre-wrap text-[14px] text-ink-2">{w.proof}</p>
+                    <p className="mt-1 text-[12px] text-muted">
+                      {w.author?.name ?? "—"}
+                      {w.fromStage && w.toStage && w.fromStage !== w.toStage ? ` · ${STAGE_LABEL[w.fromStage]} → ${STAGE_LABEL[w.toStage]}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          <FoldCard title="Remarks & activity" closed={t.events[0] ? <ol><EventItem e={t.events[0]} last /></ol> : "Nothing yet."}>
+            <p className="px-6 pb-4 text-[13px] text-muted">Internal unless marked as shown to the customer.</p>
+            {caps.remark && (
+              <div className="border-y border-line/80 bg-canvas/40 px-6 py-5">
+                <RemarkComposer ticketId={t.id} canTag={caps.tag} technicians={technicians} selfId={actor.id} />
+              </div>
+            )}
+            <Timeline t={t} />
+          </FoldCard>
         </div>
       </div>
     </>
@@ -435,29 +439,62 @@ function Timeline({ t }: { t: TicketDetail }) {
   const events = [...t.events].reverse();
   return (
     <ol className="px-6 py-5">
-      {events.map((e, i) => {
-        const Icon = e.type === "tag" && e.body?.startsWith("Handoff") ? ArrowRightLeft : EVENT_ICON[e.type];
-        const isRemark = e.type === "remark";
-        return (
-          <li key={e.id} className="relative flex gap-4 pb-5 last:pb-0">
-            {i < events.length - 1 && <span aria-hidden className="absolute top-8 bottom-0 left-[13px] w-px bg-line" />}
-            <span className={cn("grid size-7 shrink-0 place-items-center rounded-full", EVENT_TONE[e.type] ?? "bg-canvas text-muted")}>
-              <Icon className="size-3.5" />
-            </span>
-            <div className="min-w-0 flex-1 pt-0.5">
-              <div className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
-                <span className="font-medium">{e.author?.name ?? "System"}</span>
-                {e.author?.role && <span className="text-[12px] text-muted">{ROLE_LABEL[e.author.role as keyof typeof ROLE_LABEL] ?? e.author.role}</span>}
-                <time dateTime={e.createdAt.toISOString()} className="tabular-nums text-subtle" title={timeAgo(e.createdAt)}>
-                  {fmtDateTime(e.createdAt)}
-                </time>
-                {e.visibility === "customer" && <Pill tone="ok" className="h-5 px-2 text-[11px]">Visible to customer</Pill>}
-              </div>
-              <p className={cn("mt-0.5 whitespace-pre-wrap text-[14px] leading-relaxed", isRemark ? "text-ink" : "text-ink-2")}>{e.body}</p>
-            </div>
-          </li>
-        );
-      })}
+      {events.map((e, i) => <EventItem key={e.id} e={e} last={i === events.length - 1} />)}
     </ol>
+  );
+}
+
+function EventItem({ e, last }: { e: TicketDetail["events"][number]; last: boolean }) {
+  const Icon = e.type === "tag" && e.body?.startsWith("Handoff") ? ArrowRightLeft : EVENT_ICON[e.type];
+  const isRemark = e.type === "remark";
+  return (
+    <li className="relative flex gap-4 pb-5 last:pb-0">
+      {!last && <span aria-hidden className="absolute top-8 bottom-0 left-[13px] w-px bg-line" />}
+      <span className={cn("grid size-7 shrink-0 place-items-center rounded-full", EVENT_TONE[e.type] ?? "bg-canvas text-muted")}>
+        <Icon className="size-3.5" />
+      </span>
+      <div className="min-w-0 flex-1 pt-0.5">
+        <div className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+          <span className="font-medium">{e.author?.name ?? "System"}</span>
+          {e.author?.role && <span className="text-[12px] text-muted">{ROLE_LABEL[e.author.role as keyof typeof ROLE_LABEL] ?? e.author.role}</span>}
+          <time dateTime={e.createdAt.toISOString()} className="tabular-nums text-subtle" title={timeAgo(e.createdAt)}>
+            {fmtDateTime(e.createdAt)}
+          </time>
+          {e.visibility === "customer" && <Pill tone="ok" className="h-5 px-2 text-[11px]">Visible to customer</Pill>}
+        </div>
+        <p className={cn("mt-0.5 whitespace-pre-wrap text-[14px] leading-relaxed", isRemark ? "text-ink" : "text-ink-2")}>{e.body}</p>
+      </div>
+    </li>
+  );
+}
+
+/** A card that starts closed, showing only its latest or summary, with a big arrow to open it. */
+function FoldCard({ title, closed, children }: { title: string; closed: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Card className="overflow-hidden">
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 hover:bg-canvas/50 [&::-webkit-details-marker]:hidden">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
+            <div className="mt-2 text-[13px] text-muted group-open:hidden">{closed}</div>
+          </div>
+          <ChevronDown aria-hidden className="size-8 shrink-0 text-ink-2 transition-transform group-open:rotate-180" />
+        </summary>
+        {children}
+      </details>
+    </Card>
+  );
+}
+
+/** "6 working · 2 not tested", naming anything that was not working. */
+function ChecklistSummary({ items }: { items: TicketDetail["preRepairChecklist"] }) {
+  const bad = items.filter((c) => c.result === "not_working");
+  const ok = items.filter((c) => c.result === "working").length;
+  const untested = items.length - ok - bad.length;
+  return (
+    <>
+      {bad.length > 0 && <span className="block font-medium text-bad">Not working: {bad.map((c) => c.label).join(", ")}</span>}
+      {[ok && `${ok} working`, untested && `${untested} not tested`].filter(Boolean).join(" · ")}
+    </>
   );
 }

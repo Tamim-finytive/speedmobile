@@ -342,7 +342,7 @@ export function BillingForm({
 }) {
   return (
     <ActionForm action={updateBilling.bind(null, ticketId)} className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field label="Estimated cost (₹)">
           <Input name="estimatedCost" inputMode="decimal" defaultValue={values.estimatedCost} className="h-9 tabular-nums" />
         </Field>
