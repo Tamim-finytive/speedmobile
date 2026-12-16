@@ -8,6 +8,7 @@ import "server-only";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { branches, customers, tickets, users } from "@/db/schema";
+import { loginEmail } from "@/lib/login-id";
 import { auth } from "@/lib/auth";
 import { appUrl } from "@/lib/app-url";
 import { formatJobSheetNo, jobSheetToSlug, normalizeMobile, parseJobSheetNo, type TicketStage } from "@/lib/job-sheet";
@@ -158,7 +159,7 @@ export async function signIn(req: Request) {
   const { email, password } = (await req.json().catch(() => ({}))) as { email?: string; password?: string };
   if (!email || !password) return json({ ok: false, message: "Enter your email and password." }, 400);
   try {
-    const r = await auth.api.signInEmail({ body: { email: email.trim().toLowerCase(), password } });
+    const r = await auth.api.signInEmail({ body: { email: loginEmail(email), password } });
     const u = r.user as { id: string; name: string; role?: string | null; branchId?: string | null };
     return json({ ok: true, token: r.token, me: await me(await actorFromUser(u)) });
   } catch (e) {

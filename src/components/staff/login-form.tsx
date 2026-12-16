@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { authClient } from "@/lib/auth-client";
+import { loginEmail } from "@/lib/login-id";
 
 export function LoginForm({ next, denied }: { next: string; denied: boolean }) {
   const router = useRouter();
@@ -20,12 +21,12 @@ export function LoginForm({ next, denied }: { next: string; denied: boolean }) {
     setError(null);
     if (denied) await authClient.signOut();
     const { error } = await authClient.signIn.email({
-      email: String(f.get("email")),
+      email: loginEmail(String(f.get("email"))),
       password: String(f.get("password")),
     });
     if (error) {
       setPending(false);
-      setError(error.status === 403 ? "This account has been deactivated. Please contact your administrator." : "Incorrect email or password.");
+      setError(error.status === 403 ? "This account has been deactivated. Please contact your administrator." : "Incorrect login or password.");
       return;
     }
     router.replace(denied ? "/dashboard" : next);
@@ -34,8 +35,8 @@ export function LoginForm({ next, denied }: { next: string; denied: boolean }) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <Field label="Email" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="username" required autoFocus className="h-11" />
+      <Field label="Email or login ID" htmlFor="email">
+        <Input id="email" name="email" type="text" autoCapitalize="none" spellCheck={false} autoComplete="username" required autoFocus className="h-11" />
       </Field>
       <Field label="Password" htmlFor="password">
         <Input id="password" name="password" type="password" autoComplete="current-password" required className="h-11" />
