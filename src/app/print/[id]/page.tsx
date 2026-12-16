@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { PrintToolbar } from "@/components/desk/print-toolbar";
 import { PUBLIC_STATUS_LABEL, SERVICE_TYPE_LABEL, STAGE_TO_PUBLIC, jobSheetToSlug } from "@/lib/job-sheet";
 import { appUrl } from "@/lib/app-url";
+import { paymentText } from "@/lib/payment";
 import { termsFor } from "@/lib/terms";
 import { cn, fmtDate, fmtDateTime, formatINR } from "@/lib/utils";
 import { getActor, ticketCaps } from "@/server/access";
@@ -117,7 +118,7 @@ export default async function PrintPage({ params, searchParams }: PageProps<"/pr
             items={[
               ["Invoice No.", t.invoiceNo ?? "—"],
               ["Estimated cost", formatINR(t.estimatedCost, { decimals: true })],
-              ["Advance paid", t.advancePaid ? formatINR(t.advancePaid, { decimals: true }) : "—"],
+              ["Advance paid", t.advancePaid ? `${formatINR(t.advancePaid, { decimals: true })}${t.advanceMode && !t.payments.length ? ` · ${paymentText(t.advanceMode, t.advanceReference)}` : ""}` : "—"],
               ["Status", PUBLIC_STATUS_LABEL[STAGE_TO_PUBLIC[t.stage]]],
               ["Location", t.branch.name],
               ["Technician", t.assignedTechnician?.name ?? ""],

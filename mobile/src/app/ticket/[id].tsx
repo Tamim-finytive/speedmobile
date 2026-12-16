@@ -8,6 +8,7 @@ import { StockPicker } from "@/components/stock-picker";
 import { ChecklistGrid, Passcode, StageSheet } from "@/components/ticket-parts";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Card, Chip, Empty, Input, KV, Label, Row, SectionTitle, StagePill } from "@/components/ui";
+import { AdvanceInputs, advanceOk, type Advance } from "@/components/advance-inputs";
 import { balanceDue, PaymentBlock, QaBlock } from "@/components/workflow";
 import { api, ApiError, ROLE_LABEL, type Tech, type TicketDetail } from "@/lib/api";
 import { NEXT_STAGE, STAGE_LABEL, WARRANTY } from "@/lib/domain";
@@ -213,7 +214,8 @@ function BillingBlock({ t, onSave }: { t: TicketDetail; onSave: (b: object) => v
   const p2r = (p: number | null) => (p == null ? "" : String(p / 100));
   const [est, setEst] = useState(p2r(t.estimatedCost));
   const [fin, setFin] = useState(p2r(t.finalAmount));
-  const [adv, setAdv] = useState(t.advancePaid ? p2r(t.advancePaid) : "");
+  const [advance, setAdvance] = useState<Advance>({ advancePaid: t.advancePaid ? p2r(t.advancePaid) : "", advanceMode: t.advanceMode ?? "", advanceReference: t.advanceReference ?? "" });
+  const advOk = advanceOk(advance) || (!t.advanceMode && !advance.advanceMode && rupeesToPaise(advance.advancePaid) === t.advancePaid); // older jobs have no method
   const [warranty, setWarranty] = useState(t.warrantyMonths ?? 0);
   const [partWarranty, setPartWarranty] = useState<Record<string, number>>(() => Object.fromEntries(t.parts.map((p) => [p.id, p.warrantyMonths ?? 0])));
   const due = istParts(t.expectedDeliveryAt);
@@ -221,7 +223,7 @@ function BillingBlock({ t, onSave }: { t: TicketDetail; onSave: (b: object) => v
   const [time, setTime] = useState(due.hm || "18:00");
   const paidAtCounter = t.payments.length > 0;
   const total = rupeesToPaise(fin) ?? rupeesToPaise(est) ?? 0;
-  const balance = Math.max(0, total - (paidAtCounter ? t.advancePaid : rupeesToPaise(adv) ?? 0));
+  const balance = Math.max(0, total - (paidAtCounter ? t.advancePaid : rupeesToPaise(advance.advancePaid) ?? 0));
   const okDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
   return (
     <>
@@ -238,7 +240,7 @@ function BillingBlock({ t, onSave }: { t: TicketDetail; onSave: (b: object) => v
         {paidAtCounter ? (
           <KV k="Paid at the counter" v={inr(t.advancePaid)} />
         ) : (
-          <Input label="Advance paid ₹" value={adv} onChangeText={setAdv} keyboardType="decimal-pad" placeholder="0" />
+          <AdvanceInputs value={advance} onChange={(v) => setAdvance((p) => ({ ...p, ...v }))} />
         )}
         <Row gap={10}>
           <View style={{ flex: 1.4 }}>
@@ -282,12 +284,12 @@ function BillingBlock({ t, onSave }: { t: TicketDetail; onSave: (b: object) => v
           title="Save bill"
           icon="save"
           variant="secondary"
-          disabled={!okDate}
+          disabled={!okDate || (!paidAtCounter && !advOk)}
           onPress={() =>
             onSave({
               estimatedCost: est,
               finalAmount: fin,
-              ...(paidAtCounter ? {} : { advancePaid: adv }),
+              ...(paidAtCounter ? {} : advance),
               warrantyMonths: warranty,
               expectedDelivery: date,
               expectedDeliveryTime: time,

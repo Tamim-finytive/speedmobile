@@ -133,6 +133,8 @@ export type TicketDetail = {
   qaCompletedBy: { id: string; name: string } | null;
   createdBy: { id: string; name: string; role: Role } | null;
   advancePaid: number;
+  advanceMode: "upi" | "cash" | null;
+  advanceReference: string | null;
   invoiceNo: string | null;
   warrantyMonths: number | null;
   warrantyNotes: string | null;

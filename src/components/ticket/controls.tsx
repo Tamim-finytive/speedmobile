@@ -5,8 +5,10 @@ import { useEffect, useState, useTransition } from "react";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { AdvanceFields } from "@/components/desk/advance-fields";
 import { PatternPreview } from "@/components/desk/secure-inputs";
 import { STAGE_LABEL, WARRANTY_OPTIONS, type TicketStage } from "@/lib/job-sheet";
+import type { PaymentMode } from "@/lib/payment";
 import { cn } from "@/lib/utils";
 import {
   addPart,
@@ -333,7 +335,7 @@ export function BillingForm({
   paidViaCounter = false,
 }: {
   ticketId: string;
-  values: { estimatedCost: string; finalAmount: string; advancePaid: string; warrantyMonths: number; warrantyNotes: string; expectedDelivery: string; expectedDeliveryTime: string };
+  values: { estimatedCost: string; finalAmount: string; advancePaid: string; advanceMode: PaymentMode | null; advanceReference: string | null; warrantyMonths: number; warrantyNotes: string; expectedDelivery: string; expectedDeliveryTime: string };
   parts?: BillingPart[];
   /** Payments were taken at the counter: the paid total is no longer typed in. */
   paidViaCounter?: boolean;
@@ -348,9 +350,7 @@ export function BillingForm({
           <Input name="finalAmount" inputMode="decimal" defaultValue={values.finalAmount} className="h-9 tabular-nums" />
         </Field>
         {!paidViaCounter && (
-          <Field label="Advance paid (₹)" className="col-span-2">
-            <Input name="advancePaid" inputMode="decimal" defaultValue={values.advancePaid} className="h-9 tabular-nums" />
-          </Field>
+          <AdvanceFields values={values} size="sm" />
         )}
         <Field label="Expected delivery date">
           <Input name="expectedDelivery" type="date" required defaultValue={values.expectedDelivery} className="h-9" />

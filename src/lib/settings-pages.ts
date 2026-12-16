@@ -1,4 +1,4 @@
-import { Building2, Printer, Smartphone, Users } from "lucide-react";
+import { Building2, Printer, ReceiptText, Smartphone, Users } from "lucide-react";
 
 /** Settings sections. Plain module (not "use client") so server pages and the side menu can both read it. */
 export const SETTINGS_PAGES = [
@@ -6,4 +6,5 @@ export const SETTINGS_PAGES = [
   { href: "/settings/staff", label: "Staff & access", hint: "Logins, roles and which branches each person works at", icon: Users, admin: true },
   { href: "/settings/devices", label: "Device models", hint: "The one device list used by intake, inventory and job sheets", icon: Smartphone, admin: false },
   { href: "/settings/labels", label: "Label printing", hint: "Label sizes, sheet layout and what each label shows", icon: Printer, admin: false },
+  { href: "/settings/invoice", label: "Invoice", hint: "What prints on the customer's invoice, GST and wording", icon: ReceiptText, admin: true },
 ] as const;

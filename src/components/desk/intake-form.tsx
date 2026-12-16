@@ -12,6 +12,8 @@ import {
 } from "@/lib/job-sheet";
 import { cn } from "@/lib/utils";
 import { findCustomerByMobile, type ActionState } from "@/server/actions/tickets";
+import type { PaymentMode } from "@/lib/payment";
+import { AdvanceFields } from "./advance-fields";
 import { ChecklistInput } from "./checklist-input";
 import { DevicePicker } from "./device-picker";
 import { IssueBlocks } from "./issue-blocks";
@@ -36,6 +38,8 @@ export type IntakeDefaults = {
   checklist?: ChecklistEntry[];
   estimatedCost?: string;
   advancePaid?: string;
+  advanceMode?: PaymentMode | null;
+  advanceReference?: string | null;
   expectedDelivery?: string;
   expectedDeliveryTime?: string;
   deviceModelId?: string | null;
@@ -55,12 +59,15 @@ export function IntakeForm({
   defaults = {},
   jobSheetNo,
   hasCredentials,
+  paidAtCounter = false,
 }: {
   mode: "create" | "edit";
   action: (prev: ActionState, form: FormData) => Promise<ActionState>;
   branches: Branch[];
   branchLocked: boolean;
   technicians: Tech[];
+  /** Payments were taken at the counter: the paid total is no longer typed in. */
+  paidAtCounter?: boolean;
   defaults?: IntakeDefaults;
   jobSheetNo?: string;
   hasCredentials?: boolean;
@@ -293,9 +300,13 @@ export function IntakeForm({
             <F name="estimatedCost" label="Estimated cost (₹)">
               <Input id="estimatedCost" name="estimatedCost" inputMode="decimal" defaultValue={defaults.estimatedCost} placeholder="3,800" className="tabular-nums" />
             </F>
-            <F name="advancePaid" label="Advance paid (₹)" hint="Optional">
-              <Input id="advancePaid" name="advancePaid" inputMode="decimal" defaultValue={defaults.advancePaid} placeholder="0" className="tabular-nums" />
-            </F>
+            {paidAtCounter ? (
+              <Field label="Paid so far (₹)" hint="Recorded at the counter, so it can’t be edited here.">
+                <Input value={defaults.advancePaid ?? ""} readOnly disabled className="tabular-nums" />
+              </Field>
+            ) : (
+              <AdvanceFields values={defaults} />
+            )}
             <F name="expectedDelivery" label="Expected delivery date">
               <Input id="expectedDelivery" name="expectedDelivery" type="date" required min={mode === "create" ? todayIst() : undefined} defaultValue={defaults.expectedDelivery} />
             </F>

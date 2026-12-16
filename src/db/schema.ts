@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { InvoiceConfig } from "@/lib/invoice";
 import type { ChecklistEntry } from "@/lib/job-sheet";
 
 /*
@@ -338,6 +339,9 @@ export const tickets = pgTable(
     estimatedCost: integer("estimated_cost"), //   "Estimated Cost" ₹3,800.00 → 380000
     finalAmount: integer("final_amount"),
     advancePaid: integer("advance_paid").notNull().default(0),
+    /** How the advance was paid (null: none, or recorded before this was asked). UPI keeps its transaction number. */
+    advanceMode: text("advance_mode", { enum: ["upi", "cash"] }),
+    advanceReference: text("advance_reference"),
     /** "Invoice No." — the job sheet number, set at creation (older jobs may hold a separately issued one). */
     invoiceNo: text("invoice_no").unique(),
 
@@ -605,6 +609,18 @@ export const payments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("payments_ticket_idx").on(t.ticketId), index("payments_created_idx").on(t.createdAt)],
+);
+
+/** Printed invoice layout (one row for the whole shop). Shape and defaults: src/lib/invoice.ts. */
+export const invoiceSettings = pgTable(
+  "invoice_settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    config: jsonb("config").$type<InvoiceConfig>().notNull(),
+    updatedById: text("updated_by_id").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("invoice_settings_one_row", sql`${t.id} = 1`)],
 );
 
 /** Barcode label templates for the TSC TTP-450 (or any label printer). branchId null = all branches. */

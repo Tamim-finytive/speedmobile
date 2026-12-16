@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ChecklistGrid, PatternGrid } from "@/components/ticket-parts";
 import { useToast } from "@/components/toast";
 import { Button, Card, Chip, Input, KV, Label, Row } from "@/components/ui";
+import { AdvanceInputs, advanceOk } from "@/components/advance-inputs";
 import { DevicePicker } from "@/components/device-picker";
 import { api, ApiError, type DeviceModel } from "@/lib/api";
 import { BRANDS, CHECKS, CONDITIONS, DEVICES, PROBLEMS, type CheckResult } from "@/lib/domain";
@@ -18,7 +19,7 @@ type Options = { branches: { id: string; name: string; nextJobSheetNo: string }[
 type Found = { id: string; name: string; altMobile: string | null; ticketCount: number; devices: { brand: string; deviceType: string; model: string; serialNumber: string | null; productConfiguration: string | null }[] } | null;
 
 const STEPS = ["Customer", "Device", "Problem", "Passcode", "Price & delivery", "Confirm"] as const;
-const FIELD_STEP: Record<string, number> = { mobile: 0, customerName: 0, altMobile: 0, brand: 1, deviceType: 1, model: 1, deviceModelId: 1, problemReported: 2, securityPattern: 3, expectedDelivery: 4, expectedDeliveryTime: 4 };
+const FIELD_STEP: Record<string, number> = { mobile: 0, customerName: 0, altMobile: 0, brand: 1, deviceType: 1, model: 1, deviceModelId: 1, problemReported: 2, securityPattern: 3, expectedDelivery: 4, advanceMode: 4, advanceReference: 4, expectedDeliveryTime: 4 };
 const TIMES = ["11:00", "13:00", "16:00", "18:00", "20:00"];
 const DELIVERY = [
   { label: "Today", d: 0 },
@@ -55,6 +56,8 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
     securityPattern: "",
     estimatedCost: "",
     advancePaid: "",
+    advanceMode: "" as "" | "upi" | "cash",
+    advanceReference: "",
     expectedDelivery: isoDay(1),
     expectedDeliveryTime: "18:00",
     branchId: "",
@@ -86,7 +89,7 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
       !!f.brand.trim() && !!f.deviceType.trim() && !!f.model.trim(),
       f.problemReported.trim().length >= 2,
       !f.securityPattern || f.securityPattern.split("-").length >= 4,
-      /^\d{4}-\d{2}-\d{2}$/.test(f.expectedDelivery) && /^([01]\d|2[0-3]):[0-5]\d$/.test(f.expectedDeliveryTime),
+      /^\d{4}-\d{2}-\d{2}$/.test(f.expectedDelivery) && /^([01]\d|2[0-3]):[0-5]\d$/.test(f.expectedDeliveryTime) && advanceOk(f),
       true, // confirm step has nothing to fill in
     ],
     [digits, f, customerName],
@@ -112,6 +115,8 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
           checklist: CHECKS.map((c) => ({ key: c.key, result: checks[c.key] ?? "not_tested" })),
           estimatedCost: f.estimatedCost,
           advancePaid: f.advancePaid,
+          advanceMode: f.advanceMode,
+          advanceReference: f.advanceReference,
           expectedDelivery: f.expectedDelivery,
           expectedDeliveryTime: f.expectedDeliveryTime,
           deviceModelId: device?.id ?? "",
@@ -298,7 +303,7 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
             <>
               <Text style={T.hero}>Price & delivery</Text>
               <Input big label="Estimate ₹" value={f.estimatedCost} onChangeText={(v) => set("estimatedCost", v.replace(/[^\d.]/g, ""))} keyboardType="decimal-pad" placeholder="3,800" />
-              <Input label="Advance paid ₹" value={f.advancePaid} onChangeText={(v) => set("advancePaid", v.replace(/[^\d.]/g, ""))} keyboardType="decimal-pad" placeholder="0" />
+              <AdvanceInputs value={f} onChange={(v) => setF((p) => ({ ...p, ...v }))} />
               <Label>Ready by · date (required)</Label>
               <Row wrap gap={8}>
                 {DELIVERY.map((d) => (
@@ -322,7 +327,7 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
                     onChangeText={(v) => set("expectedDeliveryTime", v)}
                     placeholder="HH:MM"
                     keyboardType="numbers-and-punctuation"
-                    error={!valid[4] ? "Check date / time" : undefined}
+                    error={!/^\d{4}-\d{2}-\d{2}$/.test(f.expectedDelivery) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(f.expectedDeliveryTime) ? "Check date / time" : undefined}
                   />
                 </View>
               </Row>

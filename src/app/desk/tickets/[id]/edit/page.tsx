@@ -39,6 +39,7 @@ export default async function EditTicketPage({ params }: PageProps<"/desk/ticket
         technicians={opts.technicians}
         jobSheetNo={t.jobSheetNo}
         hasCredentials={!!(t.devicePasswordEnc || t.securityPatternEnc || t.deviceAccountEnc)}
+        paidAtCounter={t.payments.length > 0}
         defaults={{
           branchId: t.branchId,
           serviceType: t.serviceType,
@@ -55,6 +56,8 @@ export default async function EditTicketPage({ params }: PageProps<"/desk/ticket
           checklist: t.preRepairChecklist,
           estimatedCost: paiseToRupeesInput(t.estimatedCost),
           advancePaid: t.advancePaid ? paiseToRupeesInput(t.advancePaid) : "",
+          advanceMode: t.advanceMode,
+          advanceReference: t.advanceReference,
           expectedDelivery: toDateInput(t.expectedDeliveryAt),
           expectedDeliveryTime: toTimeInput(t.expectedDeliveryAt),
           deviceModelId: t.deviceModelId,

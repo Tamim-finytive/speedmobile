@@ -244,7 +244,7 @@ export function PaymentBlock({ t }: { t: TicketDetail }) {
             </Row>
             {mode === "upi" ? (
               <Input
-                label="UPI transaction / reference ID"
+                label="UPI transaction number"
                 value={ref}
                 onChangeText={(v) => setRef(v.replace(/\s/g, "").toUpperCase())}
                 autoCapitalize="characters"

@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, CheckCircle2, Coins, QrCode, ShieldCheck, Undo2, Wrench } from "lucide-react";
+import { CheckCircle2, Coins, ShieldCheck, Undo2, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ActionForm, SubmitButton, useFieldErrors } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -8,6 +8,8 @@ import { ChecklistInput } from "@/components/desk/checklist-input";
 import { CASH_NOTES, QA_CHECKS, STAGE_LABEL, type TicketStage } from "@/lib/job-sheet";
 import { cn, formatINR } from "@/lib/utils";
 import { collectPayment, decideQa, setStage } from "@/server/actions/tickets";
+import { PaymentMethodSelect } from "@/components/desk/advance-fields";
+import { UPI_REF, type PaymentMode } from "@/lib/payment";
 import type { PickerItem } from "./parts-picker";
 
 /* ── Technician: Action & Proof log, the only way to move a job ───────── */
@@ -171,10 +173,9 @@ export function QaPanel({ ticketId, techName }: { ticketId: string; techName: st
 
 /* ── Payment counter ──────────────────────────────────────────────────── */
 
-const UPI_REF = /^[A-Za-z0-9]{6,35}$/;
 
 export function PaymentPanel({ ticketId, due }: { ticketId: string; due: number }) {
-  const [mode, setMode] = useState<"upi" | "cash">("upi");
+  const [mode, setMode] = useState<PaymentMode>("upi");
   const [ref, setRef] = useState("");
   const [count, setCount] = useState<Record<number, string>>({});
   const [coins, setCoins] = useState("");
@@ -206,14 +207,12 @@ export function PaymentPanel({ ticketId, due }: { ticketId: string; due: number 
         <span className="text-[13px] text-muted">Payable now</span>
         <span className="text-[22px] font-semibold tabular-nums">{formatINR(due, { decimals: true })}</span>
       </div>
-      <input type="hidden" name="mode" value={mode} />
-      <div className="grid grid-cols-2 gap-2">
-        <ModeButton on={mode === "upi"} onClick={() => setMode("upi")} icon={<QrCode className="size-4" />}>UPI</ModeButton>
-        <ModeButton on={mode === "cash"} onClick={() => setMode("cash")} icon={<Banknote className="size-4" />}>Cash</ModeButton>
-      </div>
+      <Field label="Payment method" htmlFor="pay-mode">
+        <PaymentMethodSelect id="pay-mode" name="mode" value={mode} onChange={(e) => setMode(e.target.value as PaymentMode)} />
+      </Field>
 
       {mode === "upi" ? (
-        <Field label="UPI transaction / reference ID" hint="Required. Find it in the customer’s payment app (UTR).">
+        <Field label="UPI transaction number" hint="Required. Find it in the customer’s payment app (UTR).">
           <Input
             name="reference"
             value={ref}
@@ -234,23 +233,6 @@ export function PaymentPanel({ ticketId, due }: { ticketId: string; due: number 
         <p className="text-[12px] text-bad">Short by {formatINR(due - tendered, { decimals: true })}.</p>
       )}
     </ActionForm>
-  );
-}
-
-function ModeButton({ on, onClick, icon, children }: { on: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={cn(
-        "flex h-11 items-center justify-center gap-2 rounded-xl border text-[14px] font-medium transition-colors",
-        on ? "border-ink bg-ink text-white" : "border-line text-ink-2 hover:border-ink/40",
-      )}
-    >
-      {icon}
-      {children}
-    </button>
   );
 }
 

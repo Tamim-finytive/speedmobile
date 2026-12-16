@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { customers, payments, ticketEvents, ticketParts, ticketTags, tickets } from "@/db/schema";
 import { WARRANTY_OPTIONS, normalizeMobile, type TicketStage } from "@/lib/job-sheet";
 import { DESK_ROLES } from "@/lib/permissions";
+import { paymentText, readAdvance } from "@/lib/payment";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { formatINR, rupeesToPaise } from "@/lib/utils";
 import { authorizeTicket, getActor } from "../access";
@@ -93,8 +94,12 @@ export async function updateIntake(ticketId: string, _prev: ActionState, form: F
     const parsed = readIntake(form);
     if (!parsed.success) return fail("Please fix the highlighted fields.", z.flattenError(parsed.error).fieldErrors);
     const d = parsed.data;
-    const current = await db.query.tickets.findFirst({ where: eq(tickets.id, ticketId), columns: { branchId: true } });
+    const current = await db.query.tickets.findFirst({ where: eq(tickets.id, ticketId), columns: { branchId: true, advancePaid: true, advanceMode: true } });
     d.branchId = current!.branchId; // branch (and job number) are fixed once issued
+    // Once payments are recorded through the counter, the paid total is owned by them.
+    const hasPayments = !!(await db.query.payments.findFirst({ where: eq(payments.ticketId, ticketId), columns: { id: true } }));
+    const advance = hasPayments ? { values: {} } : readAdvance({ amount: rupeesToPaise(d.advancePaid) ?? 0, mode: d.advanceMode, reference: d.advanceReference }, current!);
+    if ("errors" in advance) return fail("Add how the advance was paid.", advance.errors);
 
     await db.transaction(async (tx) => {
       const device = await findOrCreateDeviceModel(tx, actor, { id: d.deviceModelId, brand: d.brand, deviceType: d.deviceType, model: d.model });
@@ -125,7 +130,7 @@ export async function updateIntake(ticketId: string, _prev: ActionState, form: F
           preRepairChecklist: parseChecklist(d.checklist),
           expectedDeliveryAt: deliveryAt(d.expectedDelivery, d.expectedDeliveryTime),
           estimatedCost: rupeesToPaise(d.estimatedCost),
-          advancePaid: rupeesToPaise(d.advancePaid) ?? 0,
+          ...advance.values,
           ...creds,
         })
         .where(eq(tickets.id, ticketId));
@@ -244,7 +249,12 @@ export async function updateBilling(ticketId: string, _prev: ActionState, form: 
     const finalAmount = rupeesToPaise(form.get("finalAmount"));
     // Once payments are recorded through the counter, the paid total is owned by them.
     const hasPayments = !!(await db.query.payments.findFirst({ where: eq(payments.ticketId, ticketId), columns: { id: true } }));
-    const advancePaid = form.has("advancePaid") && !hasPayments ? (rupeesToPaise(form.get("advancePaid")) ?? 0) : before.advancePaid;
+    const advance =
+      form.has("advancePaid") && !hasPayments
+        ? readAdvance({ amount: rupeesToPaise(form.get("advancePaid")) ?? 0, mode: str(form, "advanceMode"), reference: str(form, "advanceReference") }, before)
+        : { values: { advancePaid: before.advancePaid, advanceMode: before.advanceMode, advanceReference: before.advanceReference } };
+    if ("errors" in advance) return fail("Add how the advance was paid.", advance.errors);
+    const { advancePaid, advanceMode, advanceReference } = advance.values;
     const warrantyNotes = String(form.get("warrantyNotes") ?? "").trim() || null;
     const date = str(form, "expectedDelivery");
     const time = str(form, "expectedDeliveryTime") || "18:00";
@@ -257,7 +267,8 @@ export async function updateBilling(ticketId: string, _prev: ActionState, form: 
     const changes: string[] = [];
     if (before.estimatedCost !== estimatedCost) changes.push(`Estimate ${formatINR(before.estimatedCost)} → ${formatINR(estimatedCost)}`);
     if (before.finalAmount !== finalAmount) changes.push(`Final amount ${formatINR(finalAmount)}`);
-    if (before.advancePaid !== advancePaid) changes.push(`Paid ${formatINR(advancePaid)}`);
+    if (before.advancePaid !== advancePaid || before.advanceMode !== advanceMode || before.advanceReference !== advanceReference)
+      changes.push(`Paid ${formatINR(advancePaid)}${advanceMode ? ` (${paymentText(advanceMode, advanceReference)})` : ""}`);
     if ((before.warrantyMonths ?? 0) !== months) changes.push(months ? `Warranty ${months} months` : "No warranty");
     if (before.expectedDeliveryAt?.getTime() !== expectedDeliveryAt.getTime()) changes.push("Expected delivery changed");
 
@@ -267,7 +278,7 @@ export async function updateBilling(ticketId: string, _prev: ActionState, form: 
         .set({
           estimatedCost,
           finalAmount,
-          advancePaid,
+          ...advance.values,
           warrantyMonths: months || null,
           warrantyNotes,
           expectedDeliveryAt,

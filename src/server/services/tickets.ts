@@ -11,6 +11,7 @@ import { db } from "@/db";
 import { branches, customers, jobIdCounters, ticketEvents, tickets, users } from "@/db/schema";
 import { PRE_REPAIR_CHECKS, formatJobId, formatJobSheetNo, jobIdPeriod, normalizeMobile, type ChecklistEntry } from "@/lib/job-sheet";
 import { encryptSecret, generateStatusKey } from "@/lib/secrets";
+import { readAdvance } from "@/lib/payment";
 import { rupeesToPaise } from "@/lib/utils";
 import { inScope, isDesk, type Actor } from "../access";
 import { inlineIssues } from "@/lib/issues";
@@ -56,6 +57,8 @@ export const intakeSchema = z.object({
   checklist: z.string(),
   estimatedCost: z.string(),
   advancePaid: z.string(),
+  advanceMode: z.string(),
+  advanceReference: z.string(),
   /** yyyy-mm-dd (calendar picker) — mandatory. */
   expectedDelivery: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the expected delivery date."),
   /** HH:MM, 24 h (time picker) — mandatory. */
@@ -187,6 +190,8 @@ export async function createTicketCore(
   if (expectedDeliveryAt.getTime() < Date.now() - 5 * 60_000) {
     return fail("Expected delivery must be in the future.", { expectedDelivery: ["Must be in the future."] });
   }
+  const advance = readAdvance({ amount: rupeesToPaise(d.advancePaid) ?? 0, mode: d.advanceMode, reference: d.advanceReference });
+  if ("errors" in advance) return fail("Add how the advance was paid.", advance.errors);
   if (d.assignedTechnicianId && !(await techWorksAt(d.assignedTechnicianId, d.branchId))) {
     return fail("That technician doesn’t work at this branch.", { assignedTechnicianId: ["Not at this branch."] });
   }
@@ -223,7 +228,7 @@ export async function createTicketCore(
           termsAcknowledgedAt: d.termsAcknowledged ? now : null,
           expectedDeliveryAt,
           estimatedCost: rupeesToPaise(d.estimatedCost),
-          advancePaid: rupeesToPaise(d.advancePaid) ?? 0,
+          ...advance.values,
           assignedTechnicianId: d.assignedTechnicianId,
           createdById: actor.id,
         })

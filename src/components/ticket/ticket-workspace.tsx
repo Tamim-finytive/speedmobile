@@ -19,6 +19,7 @@ import {
   UserRound,
   Wallet,
   Wrench,
+  ReceiptText,
 } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader, DL } from "@/components/ui/card";
@@ -108,6 +109,11 @@ export function TicketWorkspace({
             {caps.print && (
               <ButtonLink href={`/print/label/${t.id}`} target="_blank" variant="secondary">
                 <Tag className="size-4" /> Print label
+              </ButtonLink>
+            )}
+            {caps.print && (
+              <ButtonLink href={`/print/invoice/${t.id}`} target="_blank" variant="secondary">
+                <ReceiptText className="size-4" /> Print invoice
               </ButtonLink>
             )}
             {caps.print && (
@@ -234,6 +240,12 @@ export function TicketWorkspace({
               <CardHeader title={<span className="inline-flex items-center gap-2"><Wallet className="size-4 text-accent" /> Payment</span>} />
               <div className="px-6 pb-6">
                 <PaymentPanel ticketId={t.id} due={Math.max(0, balance)} />
+                {t.advanceMode && (
+                  <p className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-[13px]">
+                    <span><span className="font-medium">Advance · {PAYMENT_MODE_LABEL[t.advanceMode]}</span>{t.advanceReference && <span className="ml-1.5 font-mono text-[12px] text-muted">{t.advanceReference}</span>}</span>
+                    <span className="font-semibold tabular-nums">{formatINR(t.advancePaid - t.payments.reduce((a, p) => a + p.amount, 0), { decimals: true })}</span>
+                  </p>
+                )}
                 {t.payments.length > 0 && (
                   <ul className="mt-4 divide-y divide-line border-t border-line text-[13px]">
                     {t.payments.map((p) => (
@@ -320,6 +332,8 @@ export function TicketWorkspace({
                     estimatedCost: paiseToRupeesInput(t.estimatedCost),
                     finalAmount: paiseToRupeesInput(t.finalAmount),
                     advancePaid: t.advancePaid ? paiseToRupeesInput(t.advancePaid) : "",
+                    advanceMode: t.advanceMode,
+                    advanceReference: t.advanceReference,
                     warrantyMonths: t.warrantyMonths ?? 0,
                     warrantyNotes: t.warrantyNotes ?? "",
                     expectedDelivery: toDateInput(t.expectedDeliveryAt),
