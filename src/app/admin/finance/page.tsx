@@ -5,6 +5,7 @@ import { RevenueChart } from "@/components/admin/revenue-chart";
 import { Card, CardHeader, EmptyState, PageHeader } from "@/components/ui/card";
 import { ClearFilters, FilterBranches, FilterChips, FilterDateRange, FilterSelect, LiveFilters, LiveSearch } from "@/components/ui/live-filters";
 import { chosenBranches } from "@/lib/branch-filter";
+import { COLLECTED_MODE_LABEL } from "@/lib/job-sheet";
 import { PERIODS, resolvePeriod } from "@/lib/period";
 import { cn, fmtDate, formatINR, timeAgo } from "@/lib/utils";
 import { getActor } from "@/server/access";
@@ -36,7 +37,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/admin/fi
       <PageHeader
         eyebrow="Admin"
         title="Finance"
-        description={`${period.label} · revenue is counted when a job is delivered`}
+        description={`${period.label} · revenue counts on delivery, money collected on the day it was paid`}
         actions={
           <a href={`/admin/finance/export?${exportQs}`} className="inline-flex h-10 items-center gap-2 rounded-full border border-line-strong bg-surface px-5 text-sm font-medium hover:border-ink/40">
             <Download className="size-4" /> Export CSV
@@ -57,13 +58,19 @@ export default async function FinancePage({ searchParams }: PageProps<"/admin/fi
         <Kpi label="Revenue" value={formatINR(t.revenue)} hint={`${t.jobs} job${t.jobs === 1 ? "" : "s"} delivered`} strong />
         <Kpi label="Gross margin" value={formatINR(t.grossMargin)} hint={t.marginPct != null ? `${t.marginPct}% after ${formatINR(t.partsCost)} parts` : "No deliveries yet"} />
         <Kpi label="Average job" value={formatINR(t.avgTicket)} hint={t.turnaroundDays != null ? `${t.turnaroundDays} days in the shop` : undefined} />
-        <Kpi label="Advances taken" value={formatINR(t.advance)} hint={`${t.received} job${t.received === 1 ? "" : "s"} received`} />
+        <Kpi label="Money collected" value={formatINR(t.collected)} hint={`${formatINR(t.advance)} advances + ${formatINR(t.balances)} balances`} />
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Kpi label="To collect now" value={formatINR(t.toCollect)} hint={`${t.toCollectJobs} ready, waiting for pickup`} tone={t.toCollect ? "warn" : undefined} />
         <Kpi label="Pipeline" value={formatINR(t.pipeline)} hint={`${t.pipelineJobs} open job${t.pipelineJobs === 1 ? "" : "s"} at estimate`} />
         <Kpi label="Stock value" value={formatINR(t.stockValue)} hint="Inventory at cost price" />
       </div>
+
+      {data.collectedByMode.length > 0 && (
+        <p className="mt-4 text-[13px] text-muted">
+          Collected by: {data.collectedByMode.map((m) => `${COLLECTED_MODE_LABEL[m.mode]} ${formatINR(m.total)} (${plural(m.count, "payment")})`).join(" · ")}
+        </p>
+      )}
 
       <Card className="mt-6 p-6">
         <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Revenue</h2>
@@ -148,7 +155,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/admin/fi
             <EmptyState title="Nothing outstanding" />
           )}
           <p className="flex items-start gap-2 border-t border-line/80 px-6 py-3 text-[12px] text-muted">
-            <Info className="mt-0.5 size-3.5 shrink-0" /> Amount due = final amount (or estimate) minus the advance.
+            <Info className="mt-0.5 size-3.5 shrink-0" /> Amount due = final amount (or estimate) minus what has been paid.
           </p>
         </Card>
       </div>

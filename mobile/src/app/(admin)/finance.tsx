@@ -31,6 +31,8 @@ type Finance = {
     marginPct: number | null;
     turnaroundDays: number | null;
     advance: number;
+    collected: number;
+    balances: number;
     received: number;
     toCollect: number;
     toCollectJobs: number;
@@ -38,11 +40,14 @@ type Finance = {
     pipelineJobs: number;
     stockValue: number;
   };
+  collectedByMode: { mode: keyof typeof MODE_LABEL; total: number; count: number }[];
   daily: { day: string; revenue: number; jobs: number }[];
   byBranch: { id: string; name: string; revenue: number; jobs: number; partsCost: number }[];
   byTech: { id: string; name: string; revenue: number; jobs: number; turnaround: number | null }[];
   collect: { id: string; jobSheetNo: string; doneAt: string | null; customerName: string; device: string; branchName: string; due: number }[];
 };
+
+const MODE_LABEL = { upi: "UPI", cash: "Cash", unknown: "Not recorded" } as const;
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
@@ -99,7 +104,7 @@ export default function FinanceScreen() {
               <Tile label="Kept after parts" value={inr(t.grossMargin)} hint={t.marginPct != null ? `${t.marginPct}% margin` : "No deliveries"} />
               <Tile label="To collect now" value={inr(t.toCollect)} hint={`${t.toCollectJobs} ready for pickup`} warn={t.toCollect > 0} />
               <Tile label="In the pipeline" value={inr(t.pipeline)} hint={`${plural(t.pipelineJobs, "open job")}`} />
-              <Tile label="Advances taken" value={inr(t.advance)} hint={`${t.received} received`} />
+              <Tile label="Money collected" value={inr(t.collected)} hint={d.collectedByMode.map((m) => `${MODE_LABEL[m.mode]} ${inr(m.total)}`).join(" · ") || "Nothing paid in yet"} />
             </View>
 
             {d.collect.length > 0 && (

@@ -82,6 +82,7 @@ export async function moveStageCore(actor: Actor, ticketId: string, input: MoveI
 
   const full = (await db.query.tickets.findFirst({ where: eq(tickets.id, ticketId) }))!;
   if (to === "delivered" && moving) {
+    if (full.finalAmount == null && full.estimatedCost == null) return fail("Add the price before handing over. Enter 0 if there is no charge.");
     const due = balanceDue(full);
     if (due > 0) return fail(`Collect the balance of ${formatINR(due, { decimals: true })} (Complete payment) before handing over.`);
   }

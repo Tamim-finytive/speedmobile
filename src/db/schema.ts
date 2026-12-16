@@ -342,6 +342,8 @@ export const tickets = pgTable(
     /** How the advance was paid (null: none, or recorded before this was asked). UPI keeps its transaction number. */
     advanceMode: text("advance_mode", { enum: ["upi", "cash"] }),
     advanceReference: text("advance_reference"),
+    /** The day the advance was taken (null on older jobs: counted on the intake date). */
+    advanceAt: timestamp("advance_at", { withTimezone: true }),
     /** "Invoice No." — the job sheet number, set at creation (older jobs may hold a separately issued one). */
     invoiceNo: text("invoice_no").unique(),
 

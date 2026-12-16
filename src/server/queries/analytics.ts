@@ -6,9 +6,10 @@ import "server-only";
  */
 import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { branches, payments, tickets } from "@/db/schema";
+import { branches, tickets } from "@/db/schema";
 import { OPEN_STAGES, type TicketStage } from "@/lib/job-sheet";
 import type { Period } from "@/lib/period";
+import { getCollected } from "./collected";
 import { inBranches } from "./tickets";
 
 const amount = sql<number>`coalesce(${tickets.finalAmount}, ${tickets.estimatedCost}, 0)`;
@@ -33,7 +34,7 @@ export async function getAnalytics(scope: string[] | null, period: Period, branc
     sql` and `,
   );
 
-  const [byBranch, volumes, pipeline, ageing, pendingByBranch, [due], byMode, [totals]] = await Promise.all([
+  const [byBranch, volumes, pipeline, ageing, pendingByBranch, [due], collected, [totals]] = await Promise.all([
     db
       .select({ id: branches.id, name: branches.name, revenue: sql<string>`coalesce(sum(${amount}), 0)::bigint`, jobs: sql<number>`count(*)::int` })
       .from(tickets)
@@ -85,12 +86,7 @@ export async function getAnalytics(scope: string[] | null, period: Period, branc
       .select({ due: sql<string>`coalesce(sum(greatest(${amount} - ${tickets.advancePaid}, 0)), 0)::bigint`, jobs: sql<number>`count(*)::int` })
       .from(tickets)
       .where(and(b, eq(tickets.stage, "done"))),
-    db
-      .select({ mode: payments.mode, total: sql<string>`coalesce(sum(${payments.amount}), 0)::bigint`, count: sql<number>`count(*)::int` })
-      .from(payments)
-      .innerJoin(tickets, eq(tickets.id, payments.ticketId))
-      .where(and(b, gte(payments.createdAt, period.from), lt(payments.createdAt, period.to)))
-      .groupBy(payments.mode),
+    getCollected(b, period),
     db
       .select({
         revenue: sql<string>`coalesce(sum(${amount}) filter (where ${delivered}), 0)::bigint`,
@@ -119,7 +115,7 @@ export async function getAnalytics(scope: string[] | null, period: Period, branc
     pipeline: OPEN_STAGES.map((stage) => ({ stage, n: stageCounts[stage] ?? 0 })),
     ageing: AGE_BUCKETS.map((bk) => ({ key: bk.key, label: bk.label, repairing: age[bk.key]?.repairing ?? 0, ready: age[bk.key]?.ready ?? 0, due: n(age[bk.key]?.due) })),
     pendingByBranch: pendingByBranch.map((p) => ({ ...p, due: n(p.due) })),
-    byMode: byMode.map((m) => ({ mode: m.mode, total: n(m.total), count: m.count })),
+    byMode: collected.byMode,
   };
 }
 

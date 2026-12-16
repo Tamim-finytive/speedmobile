@@ -231,7 +231,9 @@ export function PaymentBlock({ t }: { t: TicketDetail }) {
     <>
       <SectionTitle title="Collect payment" right={<Text style={[T.h2, { fontVariant: ["tabular-nums"] }]}>{inr(due)}</Text>} />
       <Card style={{ gap: 14 }}>
-        {due <= 0 ? (
+        {t.finalAmount == null && t.estimatedCost == null ? (
+          <Text style={T.body}>Add the price in the bill below first, then take the payment here.</Text>
+        ) : due <= 0 ? (
           <Row gap={8}>
             <Feather name="check-circle" size={18} color={C.ok} />
             <Text style={T.body}>Fully paid.</Text>

@@ -104,14 +104,14 @@ export default function AnalyticsScreen() {
             </>
           )}
 
-          <SectionTitle title="Payments collected" />
+          <SectionTitle title="Money collected" />
           <Card style={{ gap: 8 }}>
-            {d.byMode.length === 0 && <Text style={T.small}>No counter payments in this period.</Text>}
+            {d.byMode.length === 0 && <Text style={T.small}>Nothing paid in yet.</Text>}
             {d.byMode.map((m) => (
               <Row key={m.mode} style={{ justifyContent: "space-between" }}>
-                <Text style={T.bodyStrong}>{m.mode === "upi" ? "UPI" : "Cash"}</Text>
+                <Text style={T.bodyStrong}>{m.mode === "upi" ? "UPI" : m.mode === "cash" ? "Cash" : "Not recorded"}</Text>
                 <Text style={T.body}>
-                  {inr(m.total)} · {m.count} payments
+                  {inr(m.total)} · {m.count} payment{m.count === 1 ? "" : "s"}
                 </Text>
               </Row>
             ))}

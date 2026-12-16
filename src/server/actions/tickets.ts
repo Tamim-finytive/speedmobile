@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { customers, payments, ticketEvents, ticketParts, ticketTags, tickets } from "@/db/schema";
 import { WARRANTY_OPTIONS, normalizeMobile, type TicketStage } from "@/lib/job-sheet";
 import { DESK_ROLES } from "@/lib/permissions";
-import { paymentText, readAdvance } from "@/lib/payment";
+import { advanceDate, paymentText, readAdvance } from "@/lib/payment";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { formatINR, rupeesToPaise } from "@/lib/utils";
 import { authorizeTicket, getActor } from "../access";
@@ -94,7 +94,7 @@ export async function updateIntake(ticketId: string, _prev: ActionState, form: F
     const parsed = readIntake(form);
     if (!parsed.success) return fail("Please fix the highlighted fields.", z.flattenError(parsed.error).fieldErrors);
     const d = parsed.data;
-    const current = await db.query.tickets.findFirst({ where: eq(tickets.id, ticketId), columns: { branchId: true, advancePaid: true, advanceMode: true } });
+    const current = await db.query.tickets.findFirst({ where: eq(tickets.id, ticketId), columns: { branchId: true, advancePaid: true, advanceMode: true, advanceAt: true } });
     d.branchId = current!.branchId; // branch (and job number) are fixed once issued
     // Once payments are recorded through the counter, the paid total is owned by them.
     const hasPayments = !!(await db.query.payments.findFirst({ where: eq(payments.ticketId, ticketId), columns: { id: true } }));
@@ -131,6 +131,7 @@ export async function updateIntake(ticketId: string, _prev: ActionState, form: F
           expectedDeliveryAt: deliveryAt(d.expectedDelivery, d.expectedDeliveryTime),
           estimatedCost: rupeesToPaise(d.estimatedCost),
           ...advance.values,
+          ...("advancePaid" in advance.values && { advanceAt: advanceDate(advance.values.advancePaid, current!) }),
           ...creds,
         })
         .where(eq(tickets.id, ticketId));
@@ -279,6 +280,7 @@ export async function updateBilling(ticketId: string, _prev: ActionState, form: 
           estimatedCost,
           finalAmount,
           ...advance.values,
+          ...(!hasPayments && { advanceAt: advanceDate(advancePaid, before) }),
           warrantyMonths: months || null,
           warrantyNotes,
           expectedDeliveryAt,

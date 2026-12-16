@@ -340,14 +340,17 @@ export function BillingForm({
   /** Payments were taken at the counter: the paid total is no longer typed in. */
   paidViaCounter?: boolean;
 }) {
+  const [estimate, setEstimate] = useState(values.estimatedCost);
+  // null: the final amount follows the estimate, until someone types a different one.
+  const [ownFinal, setOwnFinal] = useState<string | null>(values.finalAmount && values.finalAmount !== values.estimatedCost ? values.finalAmount : null);
   return (
     <ActionForm action={updateBilling.bind(null, ticketId)} className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field label="Estimated cost (₹)">
-          <Input name="estimatedCost" inputMode="decimal" defaultValue={values.estimatedCost} className="h-9 tabular-nums" />
+          <Input name="estimatedCost" inputMode="decimal" value={estimate} onChange={(e) => setEstimate(e.target.value)} className="h-9 tabular-nums" />
         </Field>
         <Field label="Final amount (₹)">
-          <Input name="finalAmount" inputMode="decimal" defaultValue={values.finalAmount} className="h-9 tabular-nums" />
+          <Input name="finalAmount" inputMode="decimal" value={ownFinal ?? estimate} onChange={(e) => setOwnFinal(e.target.value)} className="h-9 tabular-nums" />
         </Field>
         {!paidViaCounter && (
           <AdvanceFields values={values} size="sm" />
@@ -389,9 +392,9 @@ export function BillingForm({
           </ul>
         </div>
       )}
-      <div className="flex justify-end">
-        <SubmitButton size="sm" variant="secondary" pendingText="Saving…">Save</SubmitButton>
-      </div>
+      <SubmitButton size="lg" variant="success" pendingText="Saving…" className="mt-1 w-full">
+        {values.finalAmount ? "Update Price" : "Create Price"}
+      </SubmitButton>
     </ActionForm>
   );
 }

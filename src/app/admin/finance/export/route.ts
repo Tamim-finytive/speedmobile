@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     // Quote everything; neutralise spreadsheet formula injection (=, +, -, @ at the start).
     return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
   };
-  const header = ["Job sheet", "Invoice", "Delivered", "Received", "Customer", "Mobile", "Device", "Branch", "Specialist", "Billed (INR)", "Advance (INR)", "Parts cost (INR)", "Margin (INR)"];
+  const header = ["Job sheet", "Invoice", "Delivered", "Received", "Customer", "Mobile", "Device", "Branch", "Specialist", "Billed (INR)", "Paid (INR)", "Parts cost (INR)", "Margin (INR)"];
   const lines = rows.map((r) =>
     [
       r.jobSheetNo,

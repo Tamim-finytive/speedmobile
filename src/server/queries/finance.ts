@@ -3,7 +3,7 @@ import "server-only";
  * Admin finance. Revenue is recognised when a job is delivered:
  *   amount = final amount, else the estimate (what the customer paid at handover).
  * Parts cost uses the cost snapshotted on each fitted part (ticket_parts.unit_cost).
- * There is no separate payments ledger yet; advances are counted on the intake date.
+ * Money collected is separate: it counts on the day the customer paid (see collected.ts).
  */
 import { and, asc, desc, eq, gte, ilike, inArray, isNotNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -11,6 +11,7 @@ import { db } from "@/db";
 import { branches, customers, inventoryItems, ticketParts, tickets, users } from "@/db/schema";
 import { OPEN_STAGES } from "@/lib/job-sheet";
 import type { Period } from "@/lib/period";
+import { getCollected } from "./collected";
 
 /** branchIds: any of these branches (multi-select); branchId: one branch (older callers). */
 export type FinanceFilter = { period: Period; branchId?: string | null; branchIds?: string[] | null; technicianId?: string | null; q?: string };
@@ -42,7 +43,7 @@ const deliveredIn = (f: FinanceFilter) =>
 
 export async function getFinance(f: FinanceFilter) {
   const n = (v: unknown) => Number(v ?? 0);
-  const [[sum], [adv], [collect], [pipe], [stock], daily, byBranch, byTech, byBrand] = await Promise.all([
+  const [[sum], [adv], [collect], [pipe], [stock], daily, byBranch, byTech, byBrand, collected] = await Promise.all([
     db
       .select({
         revenue: sql<string>`coalesce(sum(${amount}), 0)::bigint`,
@@ -54,7 +55,7 @@ export async function getFinance(f: FinanceFilter) {
       .leftJoin(partsCost, eq(partsCost.ticketId, tickets.id))
       .where(deliveredIn(f)),
     db
-      .select({ advance: sql<string>`coalesce(sum(${tickets.advancePaid}), 0)::bigint`, received: sql<number>`count(*)::int` })
+      .select({ received: sql<number>`count(*)::int` })
       .from(tickets)
       .where(and(gte(tickets.receivedAt, f.period.from), lt(tickets.receivedAt, f.period.to), ...scope(f))),
     // To collect right now: finished, not yet handed over, money still owed.
@@ -112,6 +113,7 @@ export async function getFinance(f: FinanceFilter) {
       .groupBy(tickets.brand)
       .orderBy(desc(sql`sum(${amount})`))
       .limit(8),
+    getCollected(and(...scope(f)), f.period),
   ]);
 
   const revenue = n(sum.revenue);
@@ -126,7 +128,9 @@ export async function getFinance(f: FinanceFilter) {
       grossMargin: revenue - cost,
       marginPct: revenue ? Math.round(((revenue - cost) / revenue) * 1000) / 10 : null,
       turnaroundDays: sum.turnaround != null ? Math.round(Number(sum.turnaround) * 10) / 10 : null,
-      advance: n(adv.advance),
+      collected: collected.total,
+      advance: collected.advances,
+      balances: collected.balances,
       received: adv.received,
       toCollect: n(collect.due),
       toCollectJobs: collect.jobs,
@@ -134,6 +138,7 @@ export async function getFinance(f: FinanceFilter) {
       pipelineJobs: pipe.jobs,
       stockValue: n(stock.value),
     },
+    collectedByMode: collected.byMode,
     daily: daily.map((d) => ({ day: d.day, revenue: n(d.revenue), jobs: Number(d.jobs) })),
     byBranch: byBranch.map((b) => ({ ...b, revenue: n(b.revenue), partsCost: n(b.partsCost) })),
     byTech: byTech.map((t) => ({ ...t, revenue: n(t.revenue), turnaround: t.turnaround != null ? Math.round(Number(t.turnaround) * 10) / 10 : null })),

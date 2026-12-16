@@ -23,5 +23,9 @@ export function readAdvance(
   return { values: { advancePaid: amount, advanceMode: input.mode, advanceReference: input.mode === "upi" ? ref : null } };
 }
 
+/** When the advance was taken: first time there is one. Correcting it later keeps the day. */
+export const advanceDate = (amount: number, before?: { advancePaid: number; advanceAt: Date | null }) =>
+  amount <= 0 ? null : before && before.advancePaid > 0 ? before.advanceAt : new Date();
+
 /** "UPI · Ref 412345678901" */
 export const paymentText = (mode: PaymentMode, reference?: string | null) => `${PAYMENT_MODE_LABEL[mode]}${reference ? ` · Ref ${reference}` : ""}`;

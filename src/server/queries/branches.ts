@@ -8,7 +8,7 @@ export function listActiveBranches() {
   return db.select().from(branches).where(eq(branches.isActive, true)).orderBy(asc(branches.createdAt), asc(branches.name));
 }
 
-/** Cached for public pages (homepage, footer). Admin branch edits call updateTag("branches"). */
+/** Cached for public pages (homepage, footer). Admin branch edits refresh the "branches" tag. */
 export async function getPublicBranches() {
   "use cache";
   cacheTag("branches");

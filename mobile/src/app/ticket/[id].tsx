@@ -213,7 +213,9 @@ function AssignBlock({ t, techs, onAssign }: { t: TicketDetail; techs: Tech[]; o
 function BillingBlock({ t, onSave }: { t: TicketDetail; onSave: (b: object) => void }) {
   const p2r = (p: number | null) => (p == null ? "" : String(p / 100));
   const [est, setEst] = useState(p2r(t.estimatedCost));
-  const [fin, setFin] = useState(p2r(t.finalAmount));
+  // null: the final amount follows the estimate, until someone types a different one.
+  const [ownFin, setOwnFin] = useState<string | null>(t.finalAmount != null && t.finalAmount !== t.estimatedCost ? p2r(t.finalAmount) : null);
+  const fin = ownFin ?? est;
   const [advance, setAdvance] = useState<Advance>({ advancePaid: t.advancePaid ? p2r(t.advancePaid) : "", advanceMode: t.advanceMode ?? "", advanceReference: t.advanceReference ?? "" });
   const advOk = advanceOk(advance) || (!t.advanceMode && !advance.advanceMode && rupeesToPaise(advance.advancePaid) === t.advancePaid); // older jobs have no method
   const [warranty, setWarranty] = useState(t.warrantyMonths ?? 0);
@@ -234,7 +236,7 @@ function BillingBlock({ t, onSave }: { t: TicketDetail; onSave: (b: object) => v
             <Input label="Estimate ₹" value={est} onChangeText={setEst} keyboardType="decimal-pad" />
           </View>
           <View style={{ flex: 1 }}>
-            <Input label="Final ₹" value={fin} onChangeText={setFin} keyboardType="decimal-pad" placeholder="—" />
+            <Input label="Final ₹" value={fin} onChangeText={setOwnFin} keyboardType="decimal-pad" placeholder="—" />
           </View>
         </Row>
         {paidAtCounter ? (
@@ -281,9 +283,10 @@ function BillingBlock({ t, onSave }: { t: TicketDetail; onSave: (b: object) => v
           <Text style={[T.h2, { fontVariant: ["tabular-nums"] }]}>{inr(balance)}</Text>
         </Row>
         <Button
-          title="Save bill"
-          icon="save"
-          variant="secondary"
+          title={t.finalAmount != null ? "Update Price" : "Create Price"}
+          icon="check"
+          variant="success"
+          size="lg"
           disabled={!okDate || (!paidAtCounter && !advOk)}
           onPress={() =>
             onSave({

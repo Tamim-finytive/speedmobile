@@ -11,7 +11,7 @@ import { db } from "@/db";
 import { branches, customers, jobIdCounters, ticketEvents, tickets, users } from "@/db/schema";
 import { PRE_REPAIR_CHECKS, formatJobId, formatJobSheetNo, jobIdPeriod, normalizeMobile, type ChecklistEntry } from "@/lib/job-sheet";
 import { encryptSecret, generateStatusKey } from "@/lib/secrets";
-import { readAdvance } from "@/lib/payment";
+import { advanceDate, readAdvance } from "@/lib/payment";
 import { rupeesToPaise } from "@/lib/utils";
 import { inScope, isDesk, type Actor } from "../access";
 import { inlineIssues } from "@/lib/issues";
@@ -229,6 +229,7 @@ export async function createTicketCore(
           expectedDeliveryAt,
           estimatedCost: rupeesToPaise(d.estimatedCost),
           ...advance.values,
+          advanceAt: advanceDate(advance.values.advancePaid),
           assignedTechnicianId: d.assignedTechnicianId,
           createdById: actor.id,
         })

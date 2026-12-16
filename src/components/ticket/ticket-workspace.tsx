@@ -244,6 +244,39 @@ export function TicketWorkspace({
             </div>
           </Card>
 
+          {caps.payment && (
+            <Card>
+              <CardHeader title={<span className="inline-flex items-center gap-2"><Wallet className="size-4 text-accent" /> Payment</span>} />
+              <div className="px-6 pb-6">
+                {t.finalAmount == null && t.estimatedCost == null ? (
+                  <p className="text-[13px] text-muted">Add the price under Cost & warranty first, then take the payment here.</p>
+                ) : (
+                  <PaymentPanel ticketId={t.id} due={Math.max(0, balance)} />
+                )}
+                {t.advanceMode && (
+                  <p className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-[13px]">
+                    <span><span className="font-medium">Advance · {PAYMENT_MODE_LABEL[t.advanceMode]}</span>{t.advanceReference && <span className="ml-1.5 font-mono text-[12px] text-muted">{t.advanceReference}</span>}</span>
+                    <span className="font-semibold tabular-nums">{formatINR(t.advancePaid - t.payments.reduce((a, p) => a + p.amount, 0), { decimals: true })}</span>
+                  </p>
+                )}
+                {t.payments.length > 0 && (
+                  <ul className="mt-4 divide-y divide-line border-t border-line text-[13px]">
+                    {t.payments.map((p) => (
+                      <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+                        <span className="min-w-0">
+                          <span className="font-medium">{PAYMENT_MODE_LABEL[p.mode]}</span>
+                          {p.reference && <span className="ml-1.5 font-mono text-[12px] text-muted">{p.reference}</span>}
+                          <span className="block text-[11px] text-subtle">{p.receivedBy?.name ?? "—"} · {fmtDateTime(p.createdAt)}</span>
+                        </span>
+                        <span className="font-semibold tabular-nums">{formatINR(p.amount, { decimals: true })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </Card>
+          )}
+
           <Card>
             <CardHeader title="Parts used" description={partsTotal ? `Total ${formatINR(partsTotal, { decimals: true })}` : undefined} />
             <div className="px-6 pb-6">
@@ -285,39 +318,6 @@ export function TicketWorkspace({
               )}
             </div>
           </Card>
-
-          {caps.payment && (
-            <Card>
-              <CardHeader title={<span className="inline-flex items-center gap-2"><Wallet className="size-4 text-accent" /> Payment</span>} />
-              <div className="px-6 pb-6">
-                {t.finalAmount == null && t.estimatedCost == null ? (
-                  <p className="text-[13px] text-muted">Add the price under Cost & warranty first, then take the payment here.</p>
-                ) : (
-                  <PaymentPanel ticketId={t.id} due={Math.max(0, balance)} />
-                )}
-                {t.advanceMode && (
-                  <p className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-[13px]">
-                    <span><span className="font-medium">Advance · {PAYMENT_MODE_LABEL[t.advanceMode]}</span>{t.advanceReference && <span className="ml-1.5 font-mono text-[12px] text-muted">{t.advanceReference}</span>}</span>
-                    <span className="font-semibold tabular-nums">{formatINR(t.advancePaid - t.payments.reduce((a, p) => a + p.amount, 0), { decimals: true })}</span>
-                  </p>
-                )}
-                {t.payments.length > 0 && (
-                  <ul className="mt-4 divide-y divide-line border-t border-line text-[13px]">
-                    {t.payments.map((p) => (
-                      <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-                        <span className="min-w-0">
-                          <span className="font-medium">{PAYMENT_MODE_LABEL[p.mode]}</span>
-                          {p.reference && <span className="ml-1.5 font-mono text-[12px] text-muted">{p.reference}</span>}
-                          <span className="block text-[11px] text-subtle">{p.receivedBy?.name ?? "—"} · {fmtDateTime(p.createdAt)}</span>
-                        </span>
-                        <span className="font-semibold tabular-nums">{formatINR(p.amount, { decimals: true })}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </Card>
-          )}
         </div>
 
         {/* Side column: reference details and the log */}

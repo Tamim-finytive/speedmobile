@@ -1,7 +1,7 @@
 "use server";
 
 import { and, count, eq, inArray, like, max, ne } from "drizzle-orm";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -70,6 +70,7 @@ async function checkSequence(prefix: string, next: number, branchId?: string) {
   return Object.keys(errors).length ? ({ ok: false, message: "Please fix the highlighted fields.", errors } as ActionState) : null;
 }
 
+// revalidateTag, not updateTag: the staff app calls these through its API, outside a server action.
 export async function saveBranch(id: string | null, _prev: ActionState, form: FormData): Promise<ActionState> {
   await getActor("admin");
   const p = readBranch(form);
@@ -87,12 +88,12 @@ export async function saveBranch(id: string | null, _prev: ActionState, form: Fo
 
   if (id) {
     await db.update(branches).set(d).where(eq(branches.id, id));
-    updateTag("branches");
+    revalidateTag("branches", { expire: 0 });
     revalidatePath("/", "layout");
     return { ok: true, message: "Branch saved." };
   }
   await db.insert(branches).values(d);
-  updateTag("branches");
+  revalidateTag("branches", { expire: 0 });
   revalidatePath("/", "layout");
   redirect("/settings/branches");
 }
@@ -105,7 +106,7 @@ export async function deleteBranch(id: string): Promise<ActionState> {
     return { ok: false, message: `This branch has ${n} job sheet(s) and ${s} staff member(s). Deactivate it instead to keep history.` };
   }
   await db.delete(branches).where(eq(branches.id, id));
-  updateTag("branches");
+  revalidateTag("branches", { expire: 0 });
   revalidatePath("/", "layout");
   redirect("/settings/branches");
 }

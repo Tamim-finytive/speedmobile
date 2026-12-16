@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "subtle";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "subtle" | "success";
 type Size = "sm" | "md" | "lg";
 
 const base =
@@ -13,6 +13,7 @@ const variants: Record<Variant, string> = {
   ghost: "text-ink-2 hover:bg-black/[0.05]",
   subtle: "bg-black/[0.05] text-ink hover:bg-black/[0.08]",
   danger: "text-bad border border-bad/25 bg-surface hover:bg-bad-soft",
+  success: "bg-ok text-white hover:brightness-95 shadow-[0_1px_2px_rgb(0_0_0/0.2)]",
 };
 
 const sizes: Record<Size, string> = {

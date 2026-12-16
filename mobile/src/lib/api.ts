@@ -350,5 +350,5 @@ export type Analytics = {
   pipeline: { stage: Stage; n: number }[];
   ageing: { key: string; label: string; repairing: number; ready: number; due: number }[];
   pendingByBranch: { id: string; name: string; repairing: number; ready: number; overdue: number; due: number }[];
-  byMode: { mode: "upi" | "cash"; total: number; count: number }[];
+  byMode: { mode: "upi" | "cash" | "unknown"; total: number; count: number }[];
 };

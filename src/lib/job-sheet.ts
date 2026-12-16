@@ -126,6 +126,8 @@ export const QA_CHECKS = [{ key: "repair_verified", label: "Reported problem fix
 
 /** Cash counter notes (₹). Coins are entered as a total. */
 export const CASH_NOTES = [500, 200, 100, 50, 20, 10] as const;
+/** Collected totals can include older advances with no method. */
+export const COLLECTED_MODE_LABEL = { upi: "UPI", cash: "Cash", unknown: "Not recorded" } as const;
 export const PAYMENT_MODE_LABEL = { upi: "UPI", cash: "Cash" } as const;
 
 /** Device password / pattern are erased this many days after the job closes. */

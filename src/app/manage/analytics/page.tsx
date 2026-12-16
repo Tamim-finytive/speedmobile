@@ -4,7 +4,7 @@ import { AgeingChart, BarList, VolumeChart } from "@/components/manage/analytics
 import { Card, CardHeader, PageHeader, Stat } from "@/components/ui/card";
 import { ClearFilters, FilterBranches, FilterChips, FilterDateRange, LiveFilters } from "@/components/ui/live-filters";
 import { branchScope, chosenBranches } from "@/lib/branch-filter";
-import { PAYMENT_MODE_LABEL, STAGE_LABEL } from "@/lib/job-sheet";
+import { COLLECTED_MODE_LABEL, STAGE_LABEL } from "@/lib/job-sheet";
 import { PERIODS, resolvePeriod } from "@/lib/period";
 import { formatINR } from "@/lib/utils";
 import { getActor, inScope } from "@/server/access";
@@ -100,7 +100,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/manage
           </table>
           {a.byMode.length > 0 && (
             <p className="border-t border-line/80 px-6 py-3 text-[13px] text-muted">
-              Collected at the counter: {a.byMode.map((m) => `${PAYMENT_MODE_LABEL[m.mode as keyof typeof PAYMENT_MODE_LABEL] ?? m.mode} ${formatINR(m.total)} (${m.count})`).join(" · ")} · total {formatINR(paid)}
+              Money collected, advances included: {a.byMode.map((m) => `${COLLECTED_MODE_LABEL[m.mode]} ${formatINR(m.total)} (${m.count})`).join(" · ")} · total {formatINR(paid)}
             </p>
           )}
         </Card>
