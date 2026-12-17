@@ -14,7 +14,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { branches, inventoryAuditLogs, inventoryItems, inventoryMovements, stockUnits, ticketEvents, ticketParts } from "@/db/schema";
 import { INVENTORY_CATEGORIES } from "@/lib/inventory";
-import { formatINR, rupeesToPaise } from "@/lib/utils";
+import { formatINR, isRealDate, rupeesToPaise } from "@/lib/utils";
 import type { Actor } from "../access";
 import { authorizeTicket, inScope } from "../access";
 import { findOrCreateDeviceModel } from "./devices";
@@ -87,7 +87,8 @@ export async function stockInTx(tx: Tx, actor: Actor, itemId: string, input: Sto
   );
   const [after] = await tx
     .update(inventoryItems)
-    .set({ quantity: sql`${inventoryItems.quantity} + ${qty}` })
+    // An item added without a cost takes the first cost it is received at, so the stock value counts it.
+    .set({ quantity: sql`${inventoryItems.quantity} + ${qty}`, ...(item.costPrice == null && costPrice != null && { costPrice }) })
     .where(eq(inventoryItems.id, itemId))
     .returning({ quantity: inventoryItems.quantity });
   const note = [`Batch ${batchNo}`, input.supplier, input.note].filter(Boolean).join(" · ");
@@ -285,7 +286,7 @@ export async function returnPartToStock(
 
 export { IMPORT_COLUMNS } from "@/lib/inventory";
 
-const cell = z.union([z.string(), z.number(), z.null(), z.undefined()]).transform((v) => (v == null ? "" : String(v).trim()));
+const cell = z.union([z.string(), z.number(), z.null()]).optional().transform((v) => (v == null ? "" : String(v).trim()));
 const importRow = z.object({
   category: cell,
   brand: cell,
@@ -326,9 +327,10 @@ export const normHeader = (h: string) =>
 
 function parseDate(s: string): Date | null {
   if (!s) return null;
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return new Date(`${s.slice(0, 10)}T12:00:00+05:30`);
+  const ymd = (v: string) => (isRealDate(v) ? new Date(`${v}T12:00:00+05:30`) : null);
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return ymd(s.slice(0, 10));
   const m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/); // dd-mm-yyyy
-  if (m) return new Date(`${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}T12:00:00+05:30`);
+  if (m) return ymd(`${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`);
   if (/^\d{5}$/.test(s)) return new Date(Date.UTC(1899, 11, 30) + Number(s) * 86_400_000); // Excel serial
   return null;
 }

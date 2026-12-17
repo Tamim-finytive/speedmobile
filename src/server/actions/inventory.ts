@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { deviceModels, inventoryAuditLogs, inventoryItemDevices, inventoryItems, inventoryMovements, stockUnits, ticketParts } from "@/db/schema";
 import { deviceLabel } from "@/lib/devices";
 import { STOCK_ROLES } from "@/lib/permissions";
-import { rupeesToPaise } from "@/lib/utils";
+import { amountError, formatINR, isRealDate, rupeesToPaise } from "@/lib/utils";
 import { getActor } from "../access";
 import { DeviceError, findOrCreateDeviceModel, setItemDevices } from "../services/devices";
 import { canManageStock, fitStockOnTicket, importInventoryCore, stockInCore, stockInTx, StockError, writeOffCore, type ImportResult } from "../services/inventory";
@@ -18,6 +18,11 @@ const opt = z
   .string()
   .trim()
   .transform((v) => v || null);
+
+const amountText = z.string().superRefine((v, ctx) => {
+  const message = amountError(v);
+  if (message) ctx.addIssue({ code: "custom", message });
+});
 
 const itemSchema = z.object({
   branchId: z.string().uuid("Choose a branch."),
@@ -30,14 +35,23 @@ const itemSchema = z.object({
   grade: opt,
   sku: opt.transform((v) => v?.toUpperCase() ?? null),
   location: opt,
-  costPrice: z.string(),
-  sellPrice: z.string(),
+  costPrice: amountText,
+  sellPrice: amountText,
   reorderLevel: z.coerce.number().int().min(0, "0 or more."),
   initialQuantity: z.coerce.number().int().min(0, "0 or more.").max(500, "500 at most.").optional(),
   batchNo: opt,
   supplier: opt,
   notes: opt,
 });
+
+const FIELD_LABEL: Record<string, string> = { costPrice: "cost", sellPrice: "selling price", reorderLevel: "low stock level", compatibleWith: "fits", deviceModelId: "device model", sku: "SKU", branchId: "branch" };
+/** "selling price ₹900 → ₹950" for the audit log; ids are named but not printed. */
+const describeChange = ([k, v]: [string, { from: unknown; to: unknown }]) => {
+  const label = FIELD_LABEL[k] ?? k;
+  if (k === "deviceModelId" || k === "branchId") return label;
+  const show = (x: unknown) => (x == null || x === "" ? "none" : k === "costPrice" || k === "sellPrice" ? formatINR(Number(x)) : String(x));
+  return `${label} ${show(v.from)} → ${show(v.to)}`;
+};
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 const refresh = () => revalidatePath("/", "layout");
@@ -90,7 +104,7 @@ export async function saveInventoryItemCore(id: string | null, form: FormData): 
           Object.entries(values).filter(([k, v]) => (before as Record<string, unknown>)[k] !== v).map(([k, v]) => [k, { from: (before as Record<string, unknown>)[k] ?? null, to: v }]),
         );
         if (Object.keys(changed).length) {
-          await tx.insert(inventoryAuditLogs).values({ action: "item_updated", itemId: id, branchId: d.branchId, summary: `Edited ${d.name}: ${Object.keys(changed).join(", ")}`, details: changed, authorId: actor.id });
+          await tx.insert(inventoryAuditLogs).values({ action: "item_updated", itemId: id, branchId: d.branchId, summary: `Edited ${d.name}: ${Object.entries(changed).map(describeChange).join(", ")}`, details: changed, authorId: actor.id });
         }
       });
       refresh();
@@ -127,7 +141,10 @@ export async function receiveStock(itemId: string, _prev: ActionState, form: For
     .split(/[\n,;]+/)
     .map((c) => c.trim())
     .filter(Boolean);
-  const date = s(form, "purchaseDate");
+  const date = s(form, "purchaseDate").trim();
+  if (date && !isRealDate(date)) return { ok: false, message: "That purchase date isn’t on the calendar.", errors: { purchaseDate: ["Check the date."] } };
+  const badCost = amountError(form.get("costPrice"));
+  if (badCost) return { ok: false, message: badCost, errors: { costPrice: [badCost] } };
   try {
     const r = await stockInCore(actor, itemId, {
       quantity: qty,

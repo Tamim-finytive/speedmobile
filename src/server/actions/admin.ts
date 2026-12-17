@@ -25,6 +25,9 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "");
  * Branches
  * ──────────────────────────────────────────────────────────────────────────── */
 
+/** Shop numbers may be landlines with an STD code, so only the shape is checked. */
+const shopPhone = opt.refine((v) => !v || (/^[\d\s+()/-]+$/.test(v) && v.replace(/\D/g, "").length >= 10), "Enter a full phone number.");
+
 const branchSchema = z.object({
   name: z.string().trim().min(2, "Enter the branch name."),
   displayName: opt,
@@ -32,8 +35,8 @@ const branchSchema = z.object({
   city: opt,
   state: opt,
   pincode: opt.refine((v) => !v || /^\d{6}$/.test(v), "6-digit PIN code."),
-  phone: opt,
-  altPhone: opt,
+  phone: shopPhone,
+  altPhone: shopPhone,
   website: opt,
   mapUrl: opt.refine((v) => !v || /^https?:\/\//.test(v), "Must start with https://"),
   termsText: opt,
@@ -118,7 +121,7 @@ export async function deleteBranch(id: string): Promise<ActionState> {
 const staffSchema = z.object({
   name: z.string().trim().min(2, "Enter the full name."),
   email: z.string().transform(loginEmail).pipe(z.string().email("Enter an email, or a login ID using letters and numbers.")),
-  phone: opt.transform((v) => (v ? normalizeMobile(v) : null)),
+  phone: opt.transform((v) => (v ? normalizeMobile(v) : null)).refine((v) => !v || /^\d{10}$/.test(v), "Enter a 10-digit mobile number."),
   role: z.enum(["front_desk", "technician", "manager"], { message: "Choose a role." }),
   /** Every branch the person works at; the first is their primary (home) branch. */
   branchIds: z.array(z.string().uuid()).min(1, "Assign at least one branch."),
@@ -164,7 +167,7 @@ export async function createStaffCore(form: FormData): Promise<ActionState & { i
     const errors = { ...(p.success ? {} : z.flattenError(p.error).fieldErrors), ...(pw.success ? {} : { password: pw.error.issues.map((i) => i.message) }) };
     return { ok: false, message: "Please fix the highlighted fields.", errors };
   }
-  if (await emailTaken(p.data.email)) return { ok: false, message: "That email is already in use.", errors: { email: ["Already in use."] } };
+  if (await emailTaken(p.data.email)) return { ok: false, message: "That login ID or email is already in use.", errors: { email: ["Already in use."] } };
 
   const { user } = await auth.api.createUser({
     headers: await headers(),
@@ -200,7 +203,7 @@ export async function updateStaff(id: string, _prev: ActionState, form: FormData
   if (!target || target.role === "admin") return { ok: false, message: "Administrator accounts can't be edited here." };
   const p = readStaff(form);
   if (!p.success) return invalid(p.error);
-  if (await emailTaken(p.data.email, id)) return { ok: false, message: "That email is already in use.", errors: { email: ["Already in use."] } };
+  if (await emailTaken(p.data.email, id)) return { ok: false, message: "That login ID or email is already in use.", errors: { email: ["Already in use."] } };
   const { branchIds, ...fields } = p.data;
   try {
     await saveStaffAccess(id, branchIds, fields);

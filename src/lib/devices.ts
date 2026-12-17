@@ -22,3 +22,7 @@ export const deviceLabel = (d: DeviceParts) => {
 };
 
 export const DEVICE_TYPES = ["iPhone", "iPad", "MacBook", "Phone", "Tablet", "Laptop", "Watch", "AirPods"] as const;
+
+/** Short name for messages: "iPhone 13", "Samsung Galaxy S21". */
+export const shortDevice = (d: { brand: string; deviceType: string; model: string }) =>
+  `${["Phone", "Tablet", "Laptop", "Watch"].includes(d.deviceType) ? d.brand : d.deviceType} ${d.model}`.trim();

@@ -1,18 +1,20 @@
 import { Feather } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useMemo, useState } from "react";
+import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChecklistGrid, PatternGrid } from "@/components/ticket-parts";
 import { useToast } from "@/components/toast";
 import { Button, Card, Chip, Input, KV, Label, Row } from "@/components/ui";
-import { AdvanceInputs, advanceOk } from "@/components/advance-inputs";
+import { AdvanceInputs, advanceProblem } from "@/components/advance-inputs";
 import { DevicePicker } from "@/components/device-picker";
 import { api, ApiError, type DeviceModel } from "@/lib/api";
 import { BRANDS, CHECKS, CONDITIONS, DEVICES, PROBLEMS, type CheckResult } from "@/lib/domain";
-import { inr, isoDay, rupeesToPaise } from "@/lib/format";
+import { inr, isoDay, isRealDate, isTime, mobileDigits, moneyText, rupeesToPaise } from "@/lib/format";
 import { success } from "@/lib/haptics";
+import { confirm } from "@/lib/hooks";
 import { C, R, S, T } from "@/lib/theme";
 
 type Options = { branches: { id: string; name: string; nextJobSheetNo: string }[]; defaultBranchId?: string; technicians: { id: string; name: string; branchId: string | null; branchIds?: string[] }[] };
@@ -73,7 +75,7 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
   const branch = opts.data?.branches.find((b) => b.id === branchId);
 
   // Returning customer lookup as soon as 10 digits are in.
-  const digits = f.mobile.replace(/\D/g, "").slice(-10);
+  const digits = mobileDigits(f.mobile);
   const lookup = useQuery({
     queryKey: ["by-mobile", digits],
     queryFn: () => api<Found>(`customers/by-mobile/${digits}`),
@@ -83,14 +85,15 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
   // Prefill a returning customer's name until the user types their own.
   const customerName = nameEdited ? f.customerName : (found?.name ?? f.customerName);
 
-  const valid = useMemo(
+  // What each step still needs, in words; null when it is ready.
+  const missing = useMemo(
     () => [
-      /^\d{10}$/.test(digits) && customerName.trim().length >= 2,
-      !!f.brand.trim() && !!f.deviceType.trim() && !!f.model.trim(),
-      f.problemReported.trim().length >= 2,
-      !f.securityPattern || f.securityPattern.split("-").length >= 4,
-      /^\d{4}-\d{2}-\d{2}$/.test(f.expectedDelivery) && /^([01]\d|2[0-3]):[0-5]\d$/.test(f.expectedDeliveryTime) && advanceOk(f),
-      true, // confirm step has nothing to fill in
+      digits.length !== 10 ? (digits.length > 10 ? "That mobile number has too many digits." : "Enter the 10-digit mobile number.") : customerName.trim().length < 2 ? "Enter the customer’s name." : null,
+      f.brand.trim() && f.deviceType.trim() && f.model.trim() ? null : "Pick the device, or type its model.",
+      f.problemReported.trim().length >= 2 ? null : "Say what’s wrong with it.",
+      !f.securityPattern || f.securityPattern.split("-").length >= 4 ? null : "A pattern needs at least 4 dots.",
+      advanceProblem(f) ?? (f.estimatedCost && (rupeesToPaise(f.advancePaid) ?? 0) > (rupeesToPaise(f.estimatedCost) ?? 0) ? "The advance is more than the estimate." : null) ?? (!isRealDate(f.expectedDelivery) ? "Check the delivery date." : !isTime(f.expectedDeliveryTime) ? "Check the delivery time." : null),
+      null, // confirm step has nothing to fill in
     ],
     [digits, f, customerName],
   );
@@ -126,6 +129,7 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
     onSuccess: (r) => {
       success();
       qc.invalidateQueries({ queryKey: ["home"] });
+      qc.invalidateQueries({ queryKey: ["tickets"] });
       setCreated(r);
     },
     onError: (e) => {
@@ -137,8 +141,24 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
     },
   });
 
+  // Close asks first once something is typed; Android's Back goes to the previous step.
+  const started = !created && (step > 0 || !!f.mobile || !!f.customerName);
+  const close = async () => {
+    if (!started || (await confirm("Discard this job?", "What you’ve typed will be lost.", "Discard", true))) router.back();
+  };
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!started) return false;
+      if (step > 0) setStep(step - 1);
+      else void confirm("Discard this job?", "What you’ve typed will be lost.", "Discard", true).then((yes) => yes && router.back());
+      return true;
+    });
+    return () => sub.remove();
+  }, [started, step]);
+
   if (created) return <Created job={created} onAnother={onAnother} />;
 
+  const advance = rupeesToPaise(f.advancePaid) ?? 0;
   const last = step === STEPS.length - 1;
 
   return (
@@ -147,7 +167,7 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
         {/* Top: close · progress · step */}
         <View style={{ paddingHorizontal: S.xl, paddingTop: S.sm, gap: 12, maxWidth: 680, width: "100%", alignSelf: "center" }}>
           <Row style={{ justifyContent: "space-between" }}>
-            <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Close" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#E9E9E6", alignItems: "center", justifyContent: "center" }}>
+            <Pressable onPress={() => void close()} hitSlop={10} accessibilityLabel="Close" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#E9E9E6", alignItems: "center", justifyContent: "center" }}>
               <Feather name="x" size={20} color={C.ink} />
             </Pressable>
             <Text style={T.mono}>{branch?.nextJobSheetNo ?? ""}</Text>
@@ -166,7 +186,7 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
           {step === 0 && (
             <>
               <Text style={T.hero}>Customer’s mobile</Text>
-              <Input big autoFocus value={f.mobile} onChangeText={(v) => set("mobile", v.replace(/[^\d ]/g, ""))} keyboardType="number-pad" maxLength={12} placeholder="99401 66443" textContentType="telephoneNumber" />
+              <Input big autoFocus value={f.mobile} onChangeText={(v) => set("mobile", v.replace(/[^\d ]/g, ""))} keyboardType="number-pad" maxLength={15} placeholder="99401 66443" textContentType="telephoneNumber" />
               {found && (
                 <Card style={{ gap: 10, backgroundColor: C.okSoft, borderColor: "#BFE3CC" }}>
                   <Row gap={8}>
@@ -278,7 +298,7 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
           {step === 3 && (
             <>
               <Text style={T.hero}>Passcode</Text>
-              <Text style={[T.body, { color: C.muted }]}>Encrypted, only the specialist sees it, erased 5 days after delivery. Skip if none.</Text>
+              <Text style={[T.body, { color: C.muted }]}>Encrypted, seen only by staff on this job, every view is logged, erased 5 days after delivery. Skip if none.</Text>
               <View style={{ position: "relative" }}>
                 <Input big value={f.devicePassword} onChangeText={(v) => set("devicePassword", v)} secureTextEntry={!showPw} placeholder="Password / PIN" autoCapitalize="none" autoCorrect={false} />
                 <Pressable onPress={() => setShowPw((s) => !s)} accessibilityLabel={showPw ? "Hide" : "Show"} style={{ position: "absolute", right: 14, top: 0, bottom: 0, justifyContent: "center" }}>
@@ -302,7 +322,7 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
           {step === 4 && (
             <>
               <Text style={T.hero}>Price & delivery</Text>
-              <Input big label="Estimate ₹" value={f.estimatedCost} onChangeText={(v) => set("estimatedCost", v.replace(/[^\d.]/g, ""))} keyboardType="decimal-pad" placeholder="3,800" />
+              <Input big label="Estimate ₹" value={f.estimatedCost} onChangeText={(v) => set("estimatedCost", moneyText(v))} keyboardType="decimal-pad" placeholder="3,800" />
               <AdvanceInputs value={f} onChange={(v) => setF((p) => ({ ...p, ...v }))} />
               <Label>Ready by · date (required)</Label>
               <Row wrap gap={8}>
@@ -327,7 +347,7 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
                     onChangeText={(v) => set("expectedDeliveryTime", v)}
                     placeholder="HH:MM"
                     keyboardType="numbers-and-punctuation"
-                    error={!/^\d{4}-\d{2}-\d{2}$/.test(f.expectedDelivery) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(f.expectedDeliveryTime) ? "Check date / time" : undefined}
+                    error={!isRealDate(f.expectedDelivery) || !isTime(f.expectedDeliveryTime) ? "Check date / time" : undefined}
                   />
                 </View>
               </Row>
@@ -359,10 +379,13 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
               <Card style={{ paddingVertical: 6 }}>
                 <KV k="Customer" v={`${customerName} · ${digits}`} />
                 <KV k="Device" v={`${f.deviceType === "Phone" ? f.brand : f.deviceType} ${f.model}`} />
+                <KV k="Condition" v={f.condition} />
                 <KV k="Problem" v={f.problemReported} />
                 <KV k="Passcode" v={f.devicePassword || f.securityPattern ? "Recorded" : "None"} />
                 <KV k="Estimate" v={inr(rupeesToPaise(f.estimatedCost))} />
+                <KV k="Advance" v={advance > 0 ? `${inr(advance)} · ${f.advanceMode === "upi" ? `UPI ${f.advanceReference}` : "Cash"}` : "None"} />
                 <KV k="Ready by" v={`${DELIVERY.find((d) => isoDay(d.d) === f.expectedDelivery)?.label ?? f.expectedDelivery}, ${f.expectedDeliveryTime}`} />
+                <KV k="Specialist" v={opts.data?.technicians.find((t) => t.id === f.assignedTechnicianId)?.name ?? "Assign later"} />
                 <KV k="Branch" v={branch?.name} />
               </Card>
             </>
@@ -370,7 +393,9 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
         </ScrollView>
 
         {/* Thumb zone */}
-        <View style={{ flexDirection: "row", gap: 10, padding: S.xl, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg, maxWidth: 680, width: "100%", alignSelf: "center" }}>
+        <View style={{ gap: 8, paddingHorizontal: S.xl, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg, maxWidth: 680, width: "100%", alignSelf: "center" }}>
+          {missing[step] && <Text style={[T.small, { textAlign: "center" }]}>{missing[step]}</Text>}
+          <Row gap={10}>
           {step > 0 && <Button title="Back" variant="secondary" size="lg" onPress={() => setStep(step - 1)} />}
           <Button
             title={last ? "Create job sheet" : step === 3 && !f.devicePassword && !f.securityPattern ? "No passcode · next" : "Next"}
@@ -378,10 +403,11 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
             variant={last ? "accent" : "primary"}
             size="lg"
             style={{ flex: 1 }}
-            disabled={!valid[step] || (last && !branchId)}
+            disabled={!!missing[step] || (last && !branchId)}
             loading={create.isPending}
             onPress={() => (last ? create.mutate() : setStep(step + 1))}
           />
+          </Row>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -391,6 +417,7 @@ function Wizard({ onAnother }: { onAnother: () => void }) {
 function Created({ job, onAnother }: { job: { id: string; jobSheetNo: string }; onAnother: () => void }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.ink }}>
+      <StatusBar style="light" />
       <View style={{ flex: 1, padding: S.xl, justifyContent: "center", gap: S.lg, maxWidth: 520, width: "100%", alignSelf: "center" }}>
         <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.ok, alignItems: "center", justifyContent: "center" }}>
           <Feather name="check" size={34} color="#FFF" />

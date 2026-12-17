@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 import { Alert, Platform } from "react-native";
 import { useToast } from "@/components/toast";
 import { api, ApiError, type TicketRow } from "./api";
@@ -37,7 +38,16 @@ export function useMoveStage() {
     },
   });
 
-  return (t: Pick<TicketRow, "id" | "stage">, to: Stage, opts: { note?: string; showCustomer?: boolean; undo?: boolean; proofRequired?: boolean } = {}) => {
+  // One move at a time, with a short pause after it: the button under the thumb has just become the next step.
+  const busyUntil = useRef(0);
+
+  return async (t: Pick<TicketRow, "id" | "stage">, to: Stage, opts: { note?: string; showCustomer?: boolean; undo?: boolean; proofRequired?: boolean } = {}) => {
+    if (Date.now() < busyUntil.current) return;
+    busyUntil.current = Infinity;
+    if (to === "quality_check" && opts.proofRequired && !(await confirm("Send to QA?", "The job is locked for you until QA approves it or sends it back.", "Send to QA"))) {
+      busyUntil.current = 0;
+      return;
+    }
     const from = t.stage;
     const workLog = opts.proofRequired
       ? { action: `Moved to ${STAGE_LABEL[to]}`, proof: opts.note?.trim() || `Moved to ${STAGE_LABEL[to]}` }
@@ -46,6 +56,7 @@ export function useMoveStage() {
     mutation.mutate(
       { id: t.id, to, note: opts.note, showCustomer: opts.showCustomer, workLog },
       {
+        onSettled: () => (busyUntil.current = Date.now() + 1200),
         onSuccess: () => {
           success();
           toast({

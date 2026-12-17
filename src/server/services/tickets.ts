@@ -11,8 +11,9 @@ import { db } from "@/db";
 import { branches, customers, jobIdCounters, ticketEvents, tickets, users } from "@/db/schema";
 import { PRE_REPAIR_CHECKS, formatJobId, formatJobSheetNo, jobIdPeriod, normalizeMobile, type ChecklistEntry } from "@/lib/job-sheet";
 import { encryptSecret, generateStatusKey } from "@/lib/secrets";
-import { advanceDate, readAdvance } from "@/lib/payment";
-import { rupeesToPaise } from "@/lib/utils";
+import { shortDevice } from "@/lib/devices";
+import { advanceDate, advanceOverBill, readAdvance } from "@/lib/payment";
+import { amountError, isRealDate, rupeesToPaise } from "@/lib/utils";
 import { inScope, isDesk, type Actor } from "../access";
 import { inlineIssues } from "@/lib/issues";
 import { findOrCreateDeviceModel } from "./devices";
@@ -28,6 +29,11 @@ const optText = z
   .trim()
   .transform((v) => (v === "" ? null : v))
   .nullable();
+
+const amountText = z.string().superRefine((v, ctx) => {
+  const message = amountError(v);
+  if (message) ctx.addIssue({ code: "custom", message });
+});
 
 export const intakeSchema = z.object({
   branchId: z.string().uuid({ message: "Choose a branch." }),
@@ -55,12 +61,12 @@ export const intakeSchema = z.object({
   credentialsAction: z.enum(["keep", "set", "clear"]).default("set"),
   problemReported: z.string().trim().min(2, "Describe the problem reported by the customer."),
   checklist: z.string(),
-  estimatedCost: z.string(),
-  advancePaid: z.string(),
+  estimatedCost: amountText,
+  advancePaid: amountText,
   advanceMode: z.string(),
   advanceReference: z.string(),
   /** yyyy-mm-dd (calendar picker) — mandatory. */
-  expectedDelivery: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the expected delivery date."),
+  expectedDelivery: z.string().refine(isRealDate, "Pick the expected delivery date."),
   /** HH:MM, 24 h (time picker) — mandatory. */
   expectedDeliveryTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick the expected delivery time."),
   assignedTechnicianId: optText,
@@ -192,6 +198,8 @@ export async function createTicketCore(
   }
   const advance = readAdvance({ amount: rupeesToPaise(d.advancePaid) ?? 0, mode: d.advanceMode, reference: d.advanceReference });
   if ("errors" in advance) return fail("Add how the advance was paid.", advance.errors);
+  const over = advanceOverBill(advance.values.advancePaid, rupeesToPaise(d.estimatedCost));
+  if (over) return fail(over, { advancePaid: [over] });
   if (d.assignedTechnicianId && !(await techWorksAt(d.assignedTechnicianId, d.branchId))) {
     return fail("That technician doesn’t work at this branch.", { assignedTechnicianId: ["Not at this branch."] });
   }
@@ -247,7 +255,7 @@ export async function createTicketCore(
         await tx
           .insert(ticketEvents)
           .values({ ticketId: row.id, type: "assignment", body: `Assigned to ${tech?.name ?? "technician"}`, authorId: actor.id });
-        await notify(tx, [d.assignedTechnicianId], { ticketId: row.id, kind: "assigned", title: `New job ${row.jobSheetNo}`, body: `${device.brand} ${device.model} — ${inlineIssues(d.problemReported)}` });
+        await notify(tx, [d.assignedTechnicianId], { ticketId: row.id, kind: "assigned", title: `New job ${row.jobSheetNo}`, body: `${shortDevice(device)} — ${inlineIssues(d.problemReported)}` });
       }
       return row;
     });

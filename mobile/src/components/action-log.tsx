@@ -18,7 +18,7 @@ const ICON: Record<string, React.ComponentProps<typeof Feather>["name"]> = {
   qa_requested: "shield",
   qa_approved: "check-circle",
   qa_rejected: "corner-up-left",
-  payment: "dollar-sign",
+  payment: "check-square",
 };
 
 /** One line of the immutable action log: who, what, when (exact), and on which job / stock item. */

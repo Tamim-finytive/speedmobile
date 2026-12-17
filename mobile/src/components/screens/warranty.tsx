@@ -18,16 +18,21 @@ const STATUS: Record<WarrantyStatus, { text: string; tone: "ok" | "bad" | "info"
 };
 
 /** Warranty desk: find a past job by Job ID, mobile or IMEI and check each part's cover. */
-export function WarrantyScreen() {
+/** `embedded`: opened on top of another screen, which already shows a title bar. */
+export function WarrantyScreen({ embedded }: { embedded?: boolean }) {
   const [q, setQ] = useState("");
   const dq = useDebounced(q.trim(), 350);
   const res = useQuery({ queryKey: ["warranty", dq], queryFn: () => api<WarrantyResult[]>(`warranty?q=${encodeURIComponent(dq)}`), enabled: dq.length >= 3 });
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: C.bg }}>
+    <SafeAreaView edges={embedded ? [] : ["top"]} style={{ flex: 1, backgroundColor: C.bg }}>
       <KeyboardAvoid>
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: S.xl, paddingBottom: 140, gap: S.md, maxWidth: 760, width: "100%", alignSelf: "center" }}>
-        <AppHeader headline="Warranty" sub={<Text style={T.small}>Search a Job ID, the customer’s mobile, or the device IMEI / serial.</Text>} />
+        {embedded ? (
+          <Text style={T.small}>Search a Job ID, the customer’s mobile, or the device IMEI / serial.</Text>
+        ) : (
+          <AppHeader headline="Warranty" sub={<Text style={T.small}>Search a Job ID, the customer’s mobile, or the device IMEI / serial.</Text>} />
+        )}
         <SearchBar value={q} onChange={setQ} placeholder="Job ID, mobile or IMEI" />
         {res.isFetching && <ActivityIndicator color={C.ink} />}
         {dq.length >= 3 && res.data?.length === 0 && <Empty icon="search" title={`No jobs match “${dq}”`} />}

@@ -18,7 +18,7 @@ export default function SignIn() {
   const pw = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   async function submit() {
-    if (!email || !password) return setErr("Enter your email and password.");
+    if (!email || !password) return setErr("Enter your login ID and password.");
     setBusy(true);
     setErr(null);
     try {
@@ -40,21 +40,20 @@ export default function SignIn() {
           <View style={{ flex: 1, justifyContent: "center", paddingVertical: 32 }}>
             <Image source={require("../../assets/images/speed-logo.png")} style={{ width: 150, height: 67 }} contentFit="contain" accessibilityLabel="Speed Mobiles" />
             <Text style={[T.hero, { marginTop: 36 }]}>Staff sign in</Text>
-            <Text style={[T.body, { color: C.muted, marginTop: 6 }]}>Specialists, front desk and admin. Your app adapts to your role.</Text>
+            <Text style={[T.body, { color: C.muted, marginTop: 6 }]}>Technicians, front desk, managers and admin. Your app adapts to your role.</Text>
 
             <View style={{ gap: S.lg, marginTop: 32 }}>
               <Input
-                label="Email"
+                label="Login ID"
                 value={email}
                 onChangeText={setEmail}
                 autoCapitalize="none"
                 autoCorrect={false}
-                keyboardType="email-address"
                 textContentType="username"
-                autoComplete="email"
+                autoComplete="username"
                 returnKeyType="next"
                 onSubmitEditing={() => pw.current?.focus()}
-                placeholder="you@speedmobiles.local"
+                placeholder="e.g. front"
               />
               <Input
                 ref={pw}
@@ -73,11 +72,11 @@ export default function SignIn() {
                   <Text style={{ color: C.bad, fontSize: 15 }}>{err}</Text>
                 </View>
               )}
+              <Button title="Sign in" size="lg" variant="primary" loading={busy} onPress={submit} full />
             </View>
           </View>
 
           <View style={{ gap: 12 }}>
-            <Button title="Sign in" size="lg" variant="primary" loading={busy} onPress={submit} full />
             <Text style={[T.small, { textAlign: "center", fontSize: 12 }]}>{API_URL.replace(/^https?:\/\//, "")}</Text>
           </View>
         </ScrollView>

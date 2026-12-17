@@ -36,16 +36,16 @@ export function Dock({ state, navigateToTab, items, action }: BottomTabBarProps 
         }}
         style={{ flex: 1, alignItems: "center", justifyContent: "center", height: 58 }}
       >
-        <View style={{ alignItems: "center", gap: 3, paddingHorizontal: items.length > 4 ? 8 : 14, paddingVertical: 6, borderRadius: R.md, backgroundColor: on ? "#ECECE9" : "transparent" }}>
+        <View style={{ alignItems: "center", gap: 3, paddingHorizontal: 6, minWidth: 52, paddingVertical: 6, borderRadius: R.md, backgroundColor: on ? "#ECECE9" : "transparent" }}>
           <View>
             <Feather name={it.icon} size={22} color={on ? C.ink : C.muted} />
             {!!it.badge && (
               <View style={{ position: "absolute", top: -6, right: -12, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: C.accent, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: C.surface }}>
-                <Text style={{ color: "#FFF", fontSize: 10.5, fontWeight: "800" }}>{it.badge > 9 ? "9+" : it.badge}</Text>
+                <Text maxFontSizeMultiplier={1} style={{ color: "#FFF", fontSize: 10.5, fontWeight: "800" }}>{it.badge > 9 ? "9+" : it.badge}</Text>
               </View>
             )}
           </View>
-          <Text style={{ fontSize: 11.5, fontWeight: on ? "700" : "600", color: on ? C.ink : C.muted }}>{it.label}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontSize: 11.5, fontWeight: on ? "700" : "600", color: on ? C.ink : C.muted }}>{it.label}</Text>
         </View>
       </Pressable>
     );
@@ -92,7 +92,7 @@ export function Dock({ state, navigateToTab, items, action }: BottomTabBarProps 
           >
             <Feather name={action.icon} size={28} color="#FFF" />
           </Pressable>
-          <Text style={{ fontSize: 11.5, fontWeight: "700", color: C.ink, marginTop: 2 }}>{action.label}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontSize: 11.5, fontWeight: "700", color: C.ink, marginTop: 2 }}>{action.label}</Text>
         </View>
       )}
       {right.map(tab)}

@@ -110,7 +110,8 @@ export async function ticketCaps(actor: Actor, t: CapTicket): Promise<TicketCaps
       proofRequired: false,
       qaLocked: atQa,
       qa: atQa,
-      payment: open,
+      // A delivered job can still owe money if its price was raised afterwards.
+      payment: open || t.stage === "delivered",
       assign: true,
       billing: true,
       parts: true,

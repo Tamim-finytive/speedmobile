@@ -1,3 +1,5 @@
 import { WarrantyScreen } from "@/components/screens/warranty";
 
-export default WarrantyScreen;
+export default function WarrantySearch() {
+  return <WarrantyScreen embedded />;
+}

@@ -4,7 +4,7 @@ import "server-only";
  * status pipeline — scoped to the viewer's branches. Revenue is recognised on delivery
  * (final amount, else estimate), the same rule as Finance.
  */
-import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { branches, tickets } from "@/db/schema";
 import { OPEN_STAGES, type TicketStage } from "@/lib/job-sheet";
@@ -85,7 +85,7 @@ export async function getAnalytics(scope: string[] | null, period: Period, branc
     db
       .select({ due: sql<string>`coalesce(sum(greatest(${amount} - ${tickets.advancePaid}, 0)), 0)::bigint`, jobs: sql<number>`count(*)::int` })
       .from(tickets)
-      .where(and(b, eq(tickets.stage, "done"))),
+      .where(and(b, or(eq(tickets.stage, "done"), and(eq(tickets.stage, "delivered"), sql`${amount} > ${tickets.advancePaid}`)))),
     getCollected(b, period),
     db
       .select({

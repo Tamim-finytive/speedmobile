@@ -33,7 +33,7 @@ export function SearchBar({ value, onChange, autoFocus, placeholder, scan = true
         autoCapitalize="none"
         returnKeyType="search"
         style={{ flex: 1, fontSize: 17, color: C.ink, height: "100%" }}
-        accessibilityLabel="Search job sheets"
+        accessibilityLabel={placeholder ?? "Search job sheets"}
       />
       {value ? (
         <Pressable onPress={() => onChange("")} hitSlop={10} accessibilityLabel="Clear search" style={{ padding: 8 }}>

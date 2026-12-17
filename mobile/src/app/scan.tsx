@@ -1,8 +1,9 @@
 import { Feather } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Input } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -55,9 +56,10 @@ export default function ScanScreen() {
   if (manual || !permission?.granted) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: C.ink }}>
-        <KeyboardAvoidingView style={{ flex: 1, padding: S.xl }} behavior="padding">
-          <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{close}</View>
-          <View style={{ flex: 1, justifyContent: "center", gap: S.lg, maxWidth: 480, width: "100%", alignSelf: "center" }}>
+        <StatusBar style="light" />
+        <View style={{ flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: S.xl, paddingTop: S.xl }}>{close}</View>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: S.xl, gap: S.lg, maxWidth: 480, width: "100%", alignSelf: "center" }}>
             <Text style={[T.hero, { color: "#FFF" }]}>Open a job</Text>
             <Text style={{ color: "#C7C7CC", fontSize: 16 }}>Type the job sheet number from the tag or receipt.</Text>
             <Input
@@ -67,7 +69,7 @@ export default function ScanScreen() {
               onChangeText={setCode}
               autoCapitalize="characters"
               autoCorrect={false}
-              placeholder="S1800002026/1784"
+              placeholder="PAL-12-2026-0001"
               returnKeyType="go"
               onSubmitEditing={() => open(code)}
               style={{ backgroundColor: "#1E1E21", borderColor: "#3A3A3C", color: "#FFF" }}
@@ -78,18 +80,18 @@ export default function ScanScreen() {
               <Button
                 title={permission?.granted ? "Use camera" : "Allow camera to scan"}
                 icon="camera"
-                variant="ghost"
+                variant="secondary"
                 onPress={async () => {
                   if (!permission?.granted) {
                     const r = await requestPermission();
-                    if (!r.granted) return;
+                    // Refused for good: Android no longer asks, so only Settings can turn it on.
+                    if (!r.granted) return void (!r.canAskAgain && Linking.openSettings());
                   }
                   setManual(false);
                 }}
-                style={{ backgroundColor: "rgba(255,255,255,0.08)" }}
               />
             )}
-          </View>
+          </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
     );
@@ -97,6 +99,7 @@ export default function ScanScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000" }}>
+      <StatusBar style="light" />
       <CameraView
         style={{ flex: 1 }}
         facing="back"

@@ -58,11 +58,11 @@ export async function getFinance(f: FinanceFilter) {
       .select({ received: sql<number>`count(*)::int` })
       .from(tickets)
       .where(and(gte(tickets.receivedAt, f.period.from), lt(tickets.receivedAt, f.period.to), ...scope(f))),
-    // To collect right now: finished, not yet handed over, money still owed.
+    // To collect right now: finished jobs still owed money, including a price raised after hand-over.
     db
       .select({ due: sql<string>`coalesce(sum(greatest(${amount} - ${tickets.advancePaid}, 0)), 0)::bigint`, jobs: sql<number>`count(*)::int` })
       .from(tickets)
-      .where(and(eq(tickets.stage, "done"), ...scope(f))),
+      .where(and(or(eq(tickets.stage, "done"), and(eq(tickets.stage, "delivered"), sql`${amount} > ${tickets.advancePaid}`)), ...scope(f))),
     db
       .select({ value: sql<string>`coalesce(sum(coalesce(${tickets.estimatedCost}, 0)), 0)::bigint`, jobs: sql<number>`count(*)::int` })
       .from(tickets)
@@ -95,16 +95,16 @@ export async function getFinance(f: FinanceFilter) {
       .orderBy(desc(sql`sum(${amount})`)),
     db
       .select({
-        id: tech.id,
-        name: tech.name,
+        id: sql<string>`coalesce(${tech.id}, 'none')`,
+        name: sql<string>`coalesce(${tech.name}, 'No specialist')`,
         revenue: sql<string>`coalesce(sum(${amount}), 0)::bigint`,
         jobs: sql<number>`count(*)::int`,
         turnaround: sql<string>`avg(extract(epoch from (${tickets.deliveredAt} - ${tickets.receivedAt})) / 86400)`,
       })
       .from(tickets)
-      .innerJoin(tech, eq(tech.id, tickets.assignedTechnicianId))
+      .leftJoin(tech, eq(tech.id, tickets.assignedTechnicianId))
       .where(deliveredIn(f))
-      .groupBy(tech.id)
+      .groupBy(tech.id, tech.name)
       .orderBy(desc(sql`sum(${amount})`)),
     db
       .select({ brand: tickets.brand, revenue: sql<string>`coalesce(sum(${amount}), 0)::bigint`, jobs: sql<number>`count(*)::int` })
@@ -202,7 +202,7 @@ export async function listToCollect(f: Omit<FinanceFilter, "period">) {
     .innerJoin(branches, eq(branches.id, tickets.branchId))
     .where(
       and(
-        eq(tickets.stage, "done"),
+        or(eq(tickets.stage, "done"), and(eq(tickets.stage, "delivered"), sql`${amount} > ${tickets.advancePaid}`)),
         isNotNull(tickets.doneAt),
         inBranches(tickets.branchId, f),
         f.technicianId ? eq(tickets.assignedTechnicianId, f.technicianId) : undefined,

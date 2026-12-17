@@ -13,18 +13,23 @@ import { C, S, T } from "@/lib/theme";
  * QA desk: jobs a specialist has sent for quality check. Front desk sees the jobs
  * they created; managers and admins see every job in their branches.
  */
-export function QaQueueScreen() {
+/** `embedded`: opened on top of another screen, which already shows a title bar. */
+export function QaQueueScreen({ embedded }: { embedded?: boolean }) {
   const { me } = useSession();
   const q = useQuery({ queryKey: ["qa"], queryFn: () => api<QaRow[]>("qa"), refetchInterval: 60_000 });
   const rows = q.data ?? [];
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: C.bg }}>
+    <SafeAreaView edges={embedded ? [] : ["top"]} style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView
         contentContainerStyle={{ padding: S.xl, paddingBottom: 140, gap: S.md, maxWidth: 760, width: "100%", alignSelf: "center" }}
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={C.ink} />}
       >
-        <AppHeader headline={rows.length ? `${rows.length} waiting for QA` : "QA desk"} sub={<Text style={T.small}>{me?.role === "front_desk" ? "Every job back from the bench in your branch. Jobs you booked are first." : "Every job waiting for a quality check in your branches."}</Text>} />
+        {embedded ? (
+          <Text style={T.small}>{me?.role === "front_desk" ? "Every job back from the bench in your branch. Jobs you booked are first." : "Every job waiting for a quality check in your branches."}</Text>
+        ) : (
+          <AppHeader headline={rows.length ? `${rows.length} waiting for QA` : "QA desk"} sub={<Text style={T.small}>{me?.role === "front_desk" ? "Every job back from the bench in your branch. Jobs you booked are first." : "Every job waiting for a quality check in your branches."}</Text>} />
+        )}
         {q.isLoading && <ActivityIndicator color={C.ink} />}
         {!q.isLoading && rows.length === 0 && (
           <Card>

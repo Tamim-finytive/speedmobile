@@ -8,9 +8,9 @@ import { db } from "@/db";
 import { customers, payments, ticketEvents, ticketParts, ticketTags, tickets } from "@/db/schema";
 import { WARRANTY_OPTIONS, normalizeMobile, type TicketStage } from "@/lib/job-sheet";
 import { DESK_ROLES } from "@/lib/permissions";
-import { advanceDate, paymentText, readAdvance } from "@/lib/payment";
+import { advanceDate, advanceOverBill, paymentText, readAdvance } from "@/lib/payment";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
-import { formatINR, rupeesToPaise } from "@/lib/utils";
+import { amountError, formatINR, isRealDate, rupeesToPaise } from "@/lib/utils";
 import { authorizeTicket, getActor } from "../access";
 import { findOrCreateDeviceModel, searchDeviceModels } from "../services/devices";
 import { returnPartToStock } from "../services/inventory";
@@ -94,12 +94,15 @@ export async function updateIntake(ticketId: string, _prev: ActionState, form: F
     const parsed = readIntake(form);
     if (!parsed.success) return fail("Please fix the highlighted fields.", z.flattenError(parsed.error).fieldErrors);
     const d = parsed.data;
-    const current = await db.query.tickets.findFirst({ where: eq(tickets.id, ticketId), columns: { branchId: true, advancePaid: true, advanceMode: true, advanceAt: true } });
+    const current = await db.query.tickets.findFirst({ where: eq(tickets.id, ticketId), columns: { branchId: true, finalAmount: true, advancePaid: true, advanceMode: true, advanceAt: true } });
     d.branchId = current!.branchId; // branch (and job number) are fixed once issued
     // Once payments are recorded through the counter, the paid total is owned by them.
     const hasPayments = !!(await db.query.payments.findFirst({ where: eq(payments.ticketId, ticketId), columns: { id: true } }));
     const advance = hasPayments ? { values: {} } : readAdvance({ amount: rupeesToPaise(d.advancePaid) ?? 0, mode: d.advanceMode, reference: d.advanceReference }, current!);
     if ("errors" in advance) return fail("Add how the advance was paid.", advance.errors);
+    const paid = "advancePaid" in advance.values ? advance.values.advancePaid : null;
+    const over = paid != null && paid !== current!.advancePaid ? advanceOverBill(paid, current!.finalAmount ?? rupeesToPaise(d.estimatedCost)) : null;
+    if (over) return fail(over, { advancePaid: [over] });
 
     await db.transaction(async (tx) => {
       const device = await findOrCreateDeviceModel(tx, actor, { id: d.deviceModelId, brand: d.brand, deviceType: d.deviceType, model: d.model });
@@ -246,6 +249,13 @@ export async function updateBilling(ticketId: string, _prev: ActionState, form: 
     const before = (await db.query.tickets.findFirst({ where: eq(tickets.id, ticketId) }))!;
     const months = Number(form.get("warrantyMonths") ?? 0);
     if (!WARRANTY_OPTIONS.includes(months as (typeof WARRANTY_OPTIONS)[number])) return fail("Invalid warranty.");
+    const badAmounts = Object.fromEntries(
+      ["estimatedCost", "finalAmount", "advancePaid"].flatMap((k) => {
+        const e = amountError(form.get(k));
+        return e ? [[k, [e]]] : [];
+      }),
+    );
+    if (Object.keys(badAmounts).length) return fail("Check the amounts. Nothing was changed.", badAmounts);
     const estimatedCost = rupeesToPaise(form.get("estimatedCost"));
     const finalAmount = rupeesToPaise(form.get("finalAmount"));
     // Once payments are recorded through the counter, the paid total is owned by them.
@@ -256,10 +266,12 @@ export async function updateBilling(ticketId: string, _prev: ActionState, form: 
         : { values: { advancePaid: before.advancePaid, advanceMode: before.advanceMode, advanceReference: before.advanceReference } };
     if ("errors" in advance) return fail("Add how the advance was paid.", advance.errors);
     const { advancePaid, advanceMode, advanceReference } = advance.values;
+    const over = advancePaid !== before.advancePaid ? advanceOverBill(advancePaid, finalAmount ?? estimatedCost) : null;
+    if (over) return fail(over, { advancePaid: [over] });
     const warrantyNotes = String(form.get("warrantyNotes") ?? "").trim() || null;
     const date = str(form, "expectedDelivery");
     const time = str(form, "expectedDeliveryTime") || "18:00";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return fail("Pick the expected delivery date and time.", { expectedDelivery: ["Required."] });
+    if (!isRealDate(date) || !/^\d{2}:\d{2}$/.test(time)) return fail("Pick the expected delivery date and time.", { expectedDelivery: ["Required."] });
     const expectedDeliveryAt = deliveryAt(date, time);
 
     const partWarranty: Record<string, number> = {};
@@ -309,6 +321,8 @@ export async function addPart(ticketId: string, _prev: ActionState, form: FormDa
     const name = String(form.get("name") ?? "").trim();
     const quantity = Math.max(1, Math.min(99, Number(form.get("quantity") ?? 1) || 1));
     if (!name) return fail("Enter the part name.");
+    const badPrice = amountError(form.get("unitPrice"));
+    if (badPrice) return fail(badPrice, { unitPrice: [badPrice] });
     await db.insert(ticketParts).values({ ticketId, name, quantity, unitPrice: rupeesToPaise(form.get("unitPrice")), addedById: actor.id });
     return done("Part added.");
   });
@@ -323,8 +337,10 @@ export async function removePart(ticketId: string, partId: string): Promise<void
     const [part] = await tx
       .delete(ticketParts)
       .where(and(eq(ticketParts.id, partId), eq(ticketParts.ticketId, ticketId)))
-      .returning({ inventoryItemId: ticketParts.inventoryItemId, stockUnitId: ticketParts.stockUnitId, quantity: ticketParts.quantity, ticketId: ticketParts.ticketId });
-    if (part) await returnPartToStock(tx, part, actor); // stocked parts go back on the shelf
+      .returning({ inventoryItemId: ticketParts.inventoryItemId, stockUnitId: ticketParts.stockUnitId, quantity: ticketParts.quantity, ticketId: ticketParts.ticketId, name: ticketParts.name });
+    if (!part) return;
+    await returnPartToStock(tx, part, actor); // stocked parts go back on the shelf
+    await tx.insert(ticketEvents).values({ ticketId, type: "remark", body: `Part removed: ${part.name}${part.inventoryItemId ? " (back in stock)" : ""}`, authorId: actor.id });
   });
   refresh();
 }

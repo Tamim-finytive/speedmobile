@@ -86,7 +86,7 @@ export function DevicePicker({ value, onChange, canCreate = true, label = "Devic
             <Text style={T.bodyStrong}>{d.label}</Text>
             <Text style={T.small}>
               {d.brand} · {d.deviceType}
-              {d.parts ? ` · ${d.parts} stock items` : ""}
+              {d.parts ? ` · ${d.parts} stock item${d.parts === 1 ? "" : "s"}` : ""}
             </Text>
           </View>
           <Feather name="plus-circle" size={18} color={C.ink2} />

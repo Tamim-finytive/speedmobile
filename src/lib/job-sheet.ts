@@ -176,6 +176,6 @@ export function parseJobSheetNo(input: string): string | null {
 
 /** Normalize Indian mobile to 10 digits ("+91 99401-66443" → "9940166443"). */
 export function normalizeMobile(input: string): string {
-  const d = input.replace(/\D/g, "");
-  return d.length > 10 ? d.slice(-10) : d;
+  // Drop only a real country code or leading 0; an extra digit stays, so it is caught as a typo.
+  return input.replace(/\D/g, "").replace(/^(?:0{0,2}91|0)(?=\d{10}$)/, "");
 }

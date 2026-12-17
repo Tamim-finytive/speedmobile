@@ -1,3 +1,5 @@
 import { QaQueueScreen } from "@/components/screens/qa-queue";
 
-export default QaQueueScreen;
+export default function QaDesk() {
+  return <QaQueueScreen embedded />;
+}

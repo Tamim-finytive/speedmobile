@@ -29,3 +29,7 @@ export const advanceDate = (amount: number, before?: { advancePaid: number; adva
 
 /** "UPI · Ref 412345678901" */
 export const paymentText = (mode: PaymentMode, reference?: string | null) => `${PAYMENT_MODE_LABEL[mode]}${reference ? ` · Ref ${reference}` : ""}`;
+
+/** An advance above the price is a typo, and it would inflate the money collected. */
+export const advanceOverBill = (advance: number, bill: number | null) =>
+  bill != null && advance > bill ? "The advance is more than the price. Check both amounts." : null;

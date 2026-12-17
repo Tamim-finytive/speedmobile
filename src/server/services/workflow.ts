@@ -15,6 +15,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { payments, qaReviews, ticketEvents, ticketParts, ticketWorkLogs, tickets, users } from "@/db/schema";
 import { CASH_NOTES, CLOSED_STAGES, QA_CHECKS, STAGE_LABEL, type TicketStage } from "@/lib/job-sheet";
+import { shortDevice } from "@/lib/devices";
 import { formatINR } from "@/lib/utils";
 import { authorizeTicket, type Actor } from "../access";
 import { deductForTicketTx, StockError } from "./inventory";
@@ -152,7 +153,7 @@ export async function moveStageCore(actor: Actor, ticketId: string, input: MoveI
             ticketId,
             kind: "qa_requested",
             title: `QA check: ${full.jobSheetNo}`,
-            body: `${full.brand} ${full.model} is ready for quality check${log ? ` — ${log.action}` : ""}.`,
+            body: `${shortDevice(full)} is ready for quality check${log ? ` — ${log.action}` : ""}.`,
           });
         }
       }
@@ -177,7 +178,7 @@ export async function qaDecisionCore(actor: Actor, ticketId: string, input: QaIn
   if (ticket.stage !== "quality_check") return fail("This job isn’t waiting for QA.");
   const checklist = parseChecks(input.checklist, QA_CHECKS);
   const reason = input.reason?.trim() ?? "";
-  const full = (await db.query.tickets.findFirst({ where: eq(tickets.id, ticketId), columns: { jobSheetNo: true, brand: true, model: true, assignedTechnicianId: true, doneAt: true } }))!;
+  const full = (await db.query.tickets.findFirst({ where: eq(tickets.id, ticketId), columns: { jobSheetNo: true, brand: true, deviceType: true, model: true, assignedTechnicianId: true, doneAt: true } }))!;
 
   if (input.result === "approved") {
     const failed = checklist.filter((c) => c.result === "not_working");
@@ -187,6 +188,8 @@ export async function qaDecisionCore(actor: Actor, ticketId: string, input: QaIn
     return fail("Give the technician a reason for returning the job.", { reason: ["At least 5 characters."] });
   }
 
+  const faulty = checklist.filter((c) => c.result === "not_working").map((c) => c.label);
+  const faults = faulty.length ? ` · Not working: ${faulty.join(", ")}` : "";
   const now = new Date();
   await db.transaction(async (tx) => {
     const approved = input.result === "approved";
@@ -203,14 +206,14 @@ export async function qaDecisionCore(actor: Actor, ticketId: string, input: QaIn
       type: approved ? "qa_approved" : "qa_rejected",
       fromStage: "quality_check",
       toStage: to,
-      body: approved ? `QA approved by ${actor.name}${reason ? ` — ${reason}` : ""} · Done` : `QA returned to technician: ${reason}`,
+      body: approved ? `QA approved by ${actor.name}${reason ? ` — ${reason}` : ""}${faults} · Done` : `QA returned to technician: ${reason}${faults}`,
       authorId: actor.id,
     });
     await notify(tx, [full.assignedTechnicianId], {
       ticketId,
       kind: approved ? "qa_approved" : "qa_rejected",
       title: approved ? `QA passed: ${full.jobSheetNo}` : `Returned from QA: ${full.jobSheetNo}`,
-      body: approved ? `${full.brand} ${full.model} is ready for pickup.` : reason,
+      body: approved ? `${shortDevice(full)} is ready for pickup.` : `${reason}${faults}`,
     });
   });
   return { ok: true, message: input.result === "approved" ? "QA approved — job is Done and ready for pickup." : "Returned to the technician’s queue." };

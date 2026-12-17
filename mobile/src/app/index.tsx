@@ -7,6 +7,6 @@ export default function Index() {
   if (!me) return <Redirect href="/sign-in" />;
   if (me.role === "technician") return <Redirect href="/bench" />;
   if (me.role === "front_desk") return <Redirect href="/counter" />;
-  if (me.role === "manager") return <Redirect href="/team" />;
+  if (me.role === "manager") return <Redirect href="/floor" />;
   return <Redirect href="/pulse" />;
 }

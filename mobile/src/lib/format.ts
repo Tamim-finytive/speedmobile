@@ -3,6 +3,16 @@ export const inr = (paise: number | null | undefined) =>
     ? "—"
     : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 
+/** Keeps what a price field may hold: digits and one decimal point. */
+export const moneyText = (v: string) => v.replace(/[^\d.]/g, "").replace(/^([^.]*\.[^.]{0,2}).*$/, "$1");
+
+/** Ten digits, without a country code or leading 0. An extra digit stays, so it shows as a mistake. */
+export const mobileDigits = (v: string) => v.replace(/\D/g, "").replace(/^(?:0{0,2}91|0)(?=\d{10}$)/, "");
+
+/** yyyy-mm-dd that exists on the calendar. */
+export const isRealDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+export const isTime = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+
 export const rupeesToPaise = (s: string) => {
   const n = Number(s.replace(/[,₹\s]/g, ""));
   return s.trim() && Number.isFinite(n) ? Math.round(n * 100) : null;
@@ -31,7 +41,7 @@ export function dayLabel(d: string | Date | null | undefined) {
   if (diff === 0) return "Today";
   if (diff === 1) return "Tomorrow";
   if (diff === -1) return "Yesterday";
-  return x.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  return x.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", ...(x.getFullYear() !== new Date().getFullYear() && { year: "numeric" }) });
 }
 
 export function dateTime(d: string | Date | null | undefined) {

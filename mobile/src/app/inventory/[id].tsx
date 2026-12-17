@@ -4,9 +4,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { useToast } from "@/components/toast";
-import { Badge, Button, Card, Chip, Input, KeyboardAvoid, Row, SectionTitle } from "@/components/ui";
+import { Badge, Button, Card, Chip, Empty, Input, KeyboardAvoid, Row, SectionTitle } from "@/components/ui";
 import { api, ApiError, type InventoryDetail } from "@/lib/api";
-import { dateTime, exactTime, inr } from "@/lib/format";
+import { dateTime, exactTime, inr, moneyText } from "@/lib/format";
 import { success, tap } from "@/lib/haptics";
 import { C, R, S, T } from "@/lib/theme";
 
@@ -16,6 +16,7 @@ const REASON = { stock_in: "Stock in", used: "Used on job", returned: "Returned 
 export default function InventoryItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const item = useQuery({ queryKey: ["inventory-item", id], queryFn: () => api<InventoryDetail>(`inventory/${id}`) });
+  if (item.isError) return <Empty icon="alert-circle" title="Can’t open this item" body={item.error instanceof ApiError ? item.error.message : "Check your internet and try again."} />;
   if (!item.data) return <ActivityIndicator color={C.ink} style={{ marginTop: 40 }} />;
   return <ItemView key={item.data.id} item={item.data} />;
 }
@@ -136,13 +137,13 @@ function ItemView({ item }: { item: InventoryDetail }) {
             </Row>
             <Row gap={10}>
               <View style={{ flex: 1.3 }}>
-                <Input label="Purchase date" value={purchaseDate} onChangeText={setPurchaseDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
+                <Input label="Bought on" value={purchaseDate} onChangeText={setPurchaseDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
               </View>
               <View style={{ flex: 1 }}>
                 <Input label="Warranty mo" value={warrantyMonths} onChangeText={(v) => setWarrantyMonths(v.replace(/\D/g, ""))} keyboardType="number-pad" />
               </View>
               <View style={{ flex: 1 }}>
-                <Input label="Cost ₹" value={cost} onChangeText={setCost} keyboardType="decimal-pad" />
+                <Input label="Cost ₹" value={cost} onChangeText={(v) => setCost(moneyText(v))} keyboardType="decimal-pad" />
               </View>
             </Row>
             <Input
@@ -153,7 +154,7 @@ function ItemView({ item }: { item: InventoryDetail }) {
               multiline
               style={{ height: 96, textAlignVertical: "top", paddingTop: 12 }}
               placeholder="One per line. Leave blank to generate codes."
-              error={codeList.length > 0 && codeList.length !== n ? `Enter exactly ${n} codes, or none.` : undefined}
+              error={codeList.length > 0 && codeList.length !== n ? `Enter ${n} code${n === 1 ? "" : "s"}, or leave it blank.` : undefined}
             />
           </>
         )}
@@ -179,7 +180,7 @@ function ItemView({ item }: { item: InventoryDetail }) {
       <Card style={{ gap: 12 }}>
         <Row gap={10}>
           <View style={{ flex: 1 }}>
-            <Input label="Sells at ₹" value={sell} onChangeText={setSell} keyboardType="decimal-pad" />
+            <Input label="Sells at ₹" value={sell} onChangeText={(v) => setSell(moneyText(v))} keyboardType="decimal-pad" />
           </View>
           <View style={{ flex: 1 }}>
             <Input label="Low alert at" value={reorder} onChangeText={(v) => setReorder(v.replace(/\D/g, ""))} keyboardType="number-pad" />

@@ -40,6 +40,8 @@ export async function getCustomer(id: string) {
       firstBranch: { columns: { name: true } },
       tickets: {
         orderBy: desc(tickets.receivedAt),
+        // Never hand out stored passcodes, even encrypted: they are only read through the logged reveal.
+        columns: { devicePasswordEnc: false, securityPatternEnc: false, deviceAccountEnc: false },
         with: { branch: { columns: { name: true } }, assignedTechnician: { columns: { name: true } } },
       },
     },

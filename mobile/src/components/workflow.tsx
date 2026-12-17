@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { api, ApiError, type StockPick, type TicketDetail } from "@/lib/api";
 import { CASH_NOTES, QA_CHECKS, STAGE_LABEL, STAGE_TONE, UPI_REF, type CheckResult, type Stage } from "@/lib/domain";
-import { inr } from "@/lib/format";
+import { inr, moneyText } from "@/lib/format";
 import { error as hapticError, success, tap } from "@/lib/haptics";
 import { C, R, S, T } from "@/lib/theme";
 import { ChecklistGrid } from "./ticket-parts";
@@ -177,7 +177,7 @@ export function QaBlock({ t }: { t: TicketDetail }) {
   const post = useTicketPost(t.id, "qa");
   const fixed = checks.repair_verified === "working";
   const failed = QA_CHECKS.filter((c) => checks[c.key] === "not_working").map((c) => c.label);
-  const canSubmit = result === "approved" ? fixed : reason.trim().length >= 5;
+  const canSubmit = result === "approved" ? fixed && (!failed.length || !!reason.trim()) : reason.trim().length >= 5;
 
   return (
     <>
@@ -191,7 +191,7 @@ export function QaBlock({ t }: { t: TicketDetail }) {
         {result === "approved" && !fixed && <Text style={{ color: C.warn, fontSize: 13.5 }}>Mark “Problem fixed” as working to approve.</Text>}
         {result === "approved" && failed.length > 0 && <Text style={{ color: C.warn, fontSize: 13.5 }}>Not working: {failed.join(", ")}. These will be noted on the job.</Text>}
         <Input
-          label={result === "rejected" ? "Reason (sent to the specialist)" : "Note (optional)"}
+          label={result === "rejected" ? "Reason (sent to the specialist)" : failed.length ? "Note about what isn’t working (required)" : "Note (optional)"}
           value={reason}
           onChangeText={setReason}
           multiline
@@ -242,7 +242,7 @@ export function PaymentBlock({ t }: { t: TicketDetail }) {
           <>
             <Row gap={8}>
               <Chip label="UPI" icon="smartphone" selected={mode === "upi"} onPress={() => setMode("upi")} />
-              <Chip label="Cash" icon="dollar-sign" selected={mode === "cash"} onPress={() => setMode("cash")} />
+              <Chip label="Cash" selected={mode === "cash"} onPress={() => setMode("cash")} />
             </Row>
             {mode === "upi" ? (
               <Input
@@ -275,7 +275,7 @@ export function PaymentBlock({ t }: { t: TicketDetail }) {
                     <Text style={[T.mono, { width: 80, textAlign: "right" }]}>{inr(n * (notes[n] ?? 0) * 100)}</Text>
                   </Row>
                 ))}
-                <Input label="Coins ₹" value={coins} onChangeText={setCoins} keyboardType="decimal-pad" placeholder="0" />
+                <Input label="Coins ₹" value={coins} onChangeText={(v) => setCoins(moneyText(v))} keyboardType="decimal-pad" placeholder="0" />
                 <View style={{ padding: 12, borderRadius: R.md, backgroundColor: change < 0 ? C.warnSoft : C.okSoft, gap: 2 }}>
                   <Row style={{ justifyContent: "space-between" }}>
                     <Text style={T.body}>Counted</Text>

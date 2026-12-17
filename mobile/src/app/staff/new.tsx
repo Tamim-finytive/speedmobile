@@ -39,8 +39,8 @@ export default function NewStaff() {
     <KeyboardAvoid hasHeader style={{ backgroundColor: C.bg }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: S.xl, gap: S.lg, paddingBottom: 60, maxWidth: 640, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <Input label="Full name" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} autoCapitalize="words" error={errors.name?.[0]} />
-      <Input label="Sign-in email" value={f.email} onChangeText={(v) => setF({ ...f, email: v })} autoCapitalize="none" keyboardType="email-address" error={errors.email?.[0]} />
-      <Input label="Mobile (optional)" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} keyboardType="phone-pad" />
+      <Input label="Login ID or email" value={f.email} onChangeText={(v) => setF({ ...f, email: v })} autoCapitalize="none" keyboardType="email-address" error={errors.email?.[0]} />
+      <Input label="Mobile (optional)" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} keyboardType="phone-pad" error={errors.phone?.[0]} />
       <StaffAccess role={f.role} branchIds={branchIds} branches={branches.data ?? []} onRole={(role) => setF({ ...f, role })} onBranches={setPicked} />
       {errors.branchIds?.[0] && <Text style={{ color: C.bad, fontSize: 13 }}>{errors.branchIds[0]}</Text>}
       <View style={{ gap: 6 }}>

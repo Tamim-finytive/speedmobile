@@ -26,6 +26,17 @@ export function rupeesToPaise(v: FormDataEntryValue | null | undefined): number 
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 }
 
+/** Why a typed amount can't be saved, or null. Blank is fine. A typo must never wipe a saved price. */
+export function amountError(v: FormDataEntryValue | null | undefined): string | null {
+  if (!String(v ?? "").trim()) return null;
+  const p = rupeesToPaise(v);
+  if (p == null) return "Enter an amount in rupees, like 3800.";
+  return p > 1_00_00_000 * 100 ? "That amount is too large." : null;
+}
+
+/** A yyyy-mm-dd that exists: 2027-02-31 would otherwise quietly become 3 March. */
+export const isRealDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+
 export const paiseToRupeesInput = (p: number | null | undefined) => (p == null ? "" : String(p / 100));
 
 function parts(d: Date) {

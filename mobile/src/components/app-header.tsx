@@ -6,11 +6,6 @@ import { useHome } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 import { C, S, T } from "@/lib/theme";
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "" : h < 17 ? "" : "";
-}
-
 /** Big, plain header: who/where on one line, the headline number on the next. */
 export function AppHeader({ headline, sub, right }: { headline: string; sub?: React.ReactNode; right?: React.ReactNode }) {
   const { me } = useSession();
@@ -25,8 +20,8 @@ export function AppHeader({ headline, sub, right }: { headline: string; sub?: Re
   return (
     <View style={{ paddingTop: S.md, paddingBottom: S.lg, gap: 6 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text style={T.small}>
-          {greeting()}, {me?.name.split(" ")[0]}
+        <Text style={[T.small, { flex: 1, marginRight: 12 }]} numberOfLines={2}>
+          {me?.name}
           {where ? ` · ${where}` : ""}
           {me && me.role !== "technician" && me.role !== "front_desk" ? ` · ${ROLE_LABEL[me.role]}` : ""}
         </Text>
@@ -42,7 +37,7 @@ export function AppHeader({ headline, sub, right }: { headline: string; sub?: Re
             <Feather name="bell" size={18} color={C.ink} />
             {unread > 0 && (
               <View style={{ position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: C.accent, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: C.bg }}>
-                <Text style={{ color: "#FFF", fontSize: 10.5, fontWeight: "800" }}>{unread > 9 ? "9+" : unread}</Text>
+                <Text maxFontSizeMultiplier={1} style={{ color: "#FFF", fontSize: 10.5, fontWeight: "800" }}>{unread > 9 ? "9+" : unread}</Text>
               </View>
             )}
           </Pressable>

@@ -6,6 +6,7 @@ import { ActivityIndicator, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "@/components/toast";
+import { Button, Empty } from "@/components/ui";
 import { SessionProvider, useSession } from "@/lib/session";
 import { C } from "@/lib/theme";
 
@@ -37,11 +38,29 @@ export default function RootLayout() {
 
 /** Route guards: each role only ever sees its own area. */
 function Gate() {
-  const { status, me } = useSession();
+  const { status, me, retry } = useSession();
+  const [retrying, setRetrying] = useState(false);
   if (status === "loading") {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.bg }}>
         <ActivityIndicator color={C.ink} />
+      </View>
+    );
+  }
+  if (status === "offline") {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", gap: 20, padding: 32, backgroundColor: C.bg }}>
+        <Empty icon="wifi-off" title="Can’t reach the shop server" body="Check your internet. You’re still signed in." />
+        <Button
+          title="Try again"
+          icon="refresh-cw"
+          size="lg"
+          loading={retrying}
+          onPress={() => {
+            setRetrying(true);
+            void retry().finally(() => setRetrying(false));
+          }}
+        />
       </View>
     );
   }

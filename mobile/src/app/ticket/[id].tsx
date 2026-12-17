@@ -8,13 +8,13 @@ import { StockPicker } from "@/components/stock-picker";
 import { ChecklistGrid, Passcode, StageSheet } from "@/components/ticket-parts";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Card, Chip, Empty, Input, KV, Label, Row, SectionTitle, StagePill } from "@/components/ui";
-import { AdvanceInputs, advanceOk, type Advance } from "@/components/advance-inputs";
+import { AdvanceInputs, advanceOk, advanceProblem, type Advance } from "@/components/advance-inputs";
 import { balanceDue, PaymentBlock, QaBlock } from "@/components/workflow";
 import { api, ApiError, ROLE_LABEL, type Tech, type TicketDetail } from "@/lib/api";
 import { NEXT_STAGE, STAGE_LABEL, WARRANTY } from "@/lib/domain";
-import { dateTime, dayLabel, deviceTitle, exactTime, firstName, inr, istParts, rupeesToPaise, telUrl, timeAgo, whatsappUrl } from "@/lib/format";
+import { dateTime, dayLabel, deviceTitle, exactTime, firstName, inr, isRealDate, isTime, istParts, moneyText, rupeesToPaise, telUrl, timeAgo, whatsappUrl } from "@/lib/format";
 import { success } from "@/lib/haptics";
-import { useMoveStage } from "@/lib/hooks";
+import { confirm, useMoveStage } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 import { C, R, S, T } from "@/lib/theme";
 
@@ -135,7 +135,7 @@ export default function TicketScreen() {
         )}
 
         {caps.qa && <QaBlock t={t} />}
-        {caps.payment && (due > 0 || t.payments.length > 0) && (t.stage === "done" || t.payments.length > 0) && <PaymentBlock t={t} />}
+        {caps.payment && (["done", "delivered"].includes(t.stage) || t.payments.length > 0) && <PaymentBlock t={t} />}
 
         {caps.revealCredentials && <Passcode ticketId={t.id} {...t.credentials} />}
 
@@ -153,7 +153,7 @@ export default function TicketScreen() {
 
         {caps.assign && <AssignBlock t={t} techs={techs.data ?? []} onAssign={(technicianId) => post.mutate({ path: "assign", body: { technicianId } })} />}
         {caps.billing && <BillingBlock t={t} onSave={(body) => post.mutate({ path: "billing", body })} />}
-        <PartsBlock t={t} onAdd={(body) => post.mutate({ path: "parts", body })} onRemove={(partId) => post.mutate({ path: `parts/${partId}`, method: "DELETE" })} />
+        <PartsBlock t={t} onAdd={(body) => post.mutate({ path: "parts", body })} onRemove={async (partId, name) => (await confirm("Remove this part?", `${name} comes off the job. If it came from stock, it goes back.`, "Remove", true)) && post.mutate({ path: `parts/${partId}`, method: "DELETE" })} />
         <WorkLogList t={t} />
         {caps.remark && <RemarkBlock t={t} techs={(techs.data ?? []).filter((x) => x.id !== me?.id)} canTag={caps.tag} onPost={(body) => post.mutate({ path: "remarks", body })} busy={post.isPending} />}
         <Timeline t={t} />
@@ -161,7 +161,7 @@ export default function TicketScreen() {
 
       {/* Thumb-zone action bar */}
       {caps.stages.length > 0 && (
-        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: S.xl, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: "rgba(245,245,242,0.96)", borderTopWidth: 1, borderTopColor: C.line }}>
+        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: S.xl, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line }}>
           <View style={{ flexDirection: "row", gap: 10, maxWidth: 760, width: "100%", alignSelf: "center" }}>
             <Button title="Stage" icon="sliders" variant="secondary" size="lg" onPress={() => setSheet(true)} />
             {canNext ? (
@@ -177,7 +177,7 @@ export default function TicketScreen() {
                 variant={next === "delivered" ? "success" : "primary"}
                 size="lg"
                 style={{ flex: 1 }}
-                onPress={() => move(t, next!, { proofRequired: caps.proofRequired })}
+                onPress={() => void move(t, next!, { proofRequired: caps.proofRequired })}
               />
             ) : (
               <View style={{ flex: 1, justifyContent: "center" }}>
@@ -187,7 +187,7 @@ export default function TicketScreen() {
           </View>
         </View>
       )}
-      <StageSheet visible={sheet} onClose={() => setSheet(false)} current={t.stage} stages={caps.stages} onPick={(to, note, showCustomer) => move(t, to, { note, showCustomer, proofRequired: caps.proofRequired })} />
+      <StageSheet visible={sheet} onClose={() => setSheet(false)} current={t.stage} stages={caps.stages} onPick={(to, note, showCustomer) => void move(t, to, { note, showCustomer, proofRequired: caps.proofRequired })} />
     </KeyboardAvoidingView>
   );
 }
@@ -197,12 +197,16 @@ export default function TicketScreen() {
 function AssignBlock({ t, techs, onAssign }: { t: TicketDetail; techs: Tech[]; onAssign: (id: string | null) => void }) {
   const works = (x: Tech) => x.branchId === t.branch.id || !!x.branchIds?.includes(t.branch.id);
   const sorted = [...techs].filter(works);
+  const pick = async (x: Tech) => {
+    if (t.assignedTechnicianId !== x.id) return onAssign(x.id);
+    if (await confirm(`Take this job off ${x.name}?`, "It goes back to unassigned.", "Unassign", true)) onAssign(null);
+  };
   return (
     <>
       <SectionTitle title="Specialist" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {sorted.map((x) => (
-          <Chip key={x.id} label={x.name} selected={t.assignedTechnicianId === x.id} onPress={() => onAssign(t.assignedTechnicianId === x.id ? null : x.id)} />
+          <Chip key={x.id} label={x.name} selected={t.assignedTechnicianId === x.id} onPress={() => void pick(x)} />
         ))}
         {sorted.length === 0 && <Text style={T.small}>No specialists work at {t.branch.name}.</Text>}
       </ScrollView>
@@ -226,21 +230,22 @@ function BillingBlock({ t, onSave }: { t: TicketDetail; onSave: (b: object) => v
   const paidAtCounter = t.payments.length > 0;
   const total = rupeesToPaise(fin) ?? rupeesToPaise(est) ?? 0;
   const balance = Math.max(0, total - (paidAtCounter ? t.advancePaid : rupeesToPaise(advance.advancePaid) ?? 0));
-  const okDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+  const okDate = isRealDate(date) && isTime(time);
+  const noPrice = !fin.trim() && !est.trim();
   return (
     <>
       <SectionTitle title="Bill & warranty" right={t.invoiceNo ? <Badge text={`INV ${t.invoiceNo}`} /> : undefined} />
       <Card style={{ gap: 14 }}>
         <Row gap={10}>
           <View style={{ flex: 1 }}>
-            <Input label="Estimate ₹" value={est} onChangeText={setEst} keyboardType="decimal-pad" />
+            <Input label="Estimate ₹" value={est} onChangeText={(v) => setEst(moneyText(v))} keyboardType="decimal-pad" />
           </View>
           <View style={{ flex: 1 }}>
-            <Input label="Final ₹" value={fin} onChangeText={setOwnFin} keyboardType="decimal-pad" placeholder="—" />
+            <Input label="Final ₹" value={fin} onChangeText={(v) => setOwnFin(moneyText(v))} keyboardType="decimal-pad" placeholder="—" />
           </View>
         </Row>
         {paidAtCounter ? (
-          <KV k="Paid at the counter" v={inr(t.advancePaid)} />
+          <KV k="Paid so far" v={inr(t.advancePaid)} />
         ) : (
           <AdvanceInputs value={advance} onChange={(v) => setAdvance((p) => ({ ...p, ...v }))} />
         )}
@@ -280,8 +285,9 @@ function BillingBlock({ t, onSave }: { t: TicketDetail; onSave: (b: object) => v
         )}
         <Row style={{ justifyContent: "space-between", paddingTop: 4 }}>
           <Text style={T.small}>Balance due</Text>
-          <Text style={[T.h2, { fontVariant: ["tabular-nums"] }]}>{inr(balance)}</Text>
+          <Text style={[T.h2, { fontVariant: ["tabular-nums"] }]}>{noPrice ? "No price yet" : inr(balance)}</Text>
         </Row>
+        {!paidAtCounter && !advOk && <Text style={{ color: C.warn, fontSize: 14 }}>{advanceProblem(advance)}</Text>}
         <Button
           title={t.finalAmount != null ? "Update Price" : "Create Price"}
           icon="check"
@@ -305,7 +311,7 @@ function BillingBlock({ t, onSave }: { t: TicketDetail; onSave: (b: object) => v
   );
 }
 
-function PartsBlock({ t, onAdd, onRemove }: { t: TicketDetail; onAdd: (b: object) => void; onRemove: (id: string) => void }) {
+function PartsBlock({ t, onAdd, onRemove }: { t: TicketDetail; onAdd: (b: object) => void; onRemove: (id: string, name: string) => void }) {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [freeText, setFreeText] = useState(false);
@@ -336,7 +342,7 @@ function PartsBlock({ t, onAdd, onRemove }: { t: TicketDetail; onAdd: (b: object
             </View>
             <Text style={T.mono}>{p.unitPrice != null ? inr(p.unitPrice * p.quantity) : ""}</Text>
             {canAdd && (
-              <Pressable onPress={() => onRemove(p.id)} hitSlop={10} accessibilityLabel={`Remove ${p.name}`} style={{ paddingLeft: 8 }}>
+              <Pressable onPress={() => onRemove(p.id, p.name)} hitSlop={10} accessibilityLabel={`Remove ${p.name}`} style={{ paddingLeft: 8 }}>
                 <Feather name="x" size={18} color={C.muted} />
               </Pressable>
             )}
@@ -351,7 +357,7 @@ function PartsBlock({ t, onAdd, onRemove }: { t: TicketDetail; onAdd: (b: object
         {canAdd && freeText && (
           <Row gap={8}>
             <TextInput value={name} onChangeText={setName} placeholder="Part used" placeholderTextColor={C.subtle} style={partInput(2)} />
-            <TextInput value={price} onChangeText={setPrice} placeholder="₹" keyboardType="decimal-pad" placeholderTextColor={C.subtle} style={partInput(1)} />
+            <TextInput value={price} onChangeText={(v) => setPrice(moneyText(v))} placeholder="₹" keyboardType="decimal-pad" placeholderTextColor={C.subtle} style={partInput(1)} />
             <Button
               title="Add"
               size="sm"
@@ -448,7 +454,7 @@ function RemarkBlock({ t, techs, canTag, onPost, busy }: { t: TicketDetail; tech
         <Row style={{ justifyContent: "space-between" }}>
           <Row gap={8}>
             <Switch value={showCustomer} onValueChange={setShowCustomer} trackColor={{ true: C.ok }} accessibilityLabel="Show to customer" />
-            <Text style={T.small}>Show to customer</Text>
+            <Text style={T.small} onPress={() => setShowCustomer((v) => !v)}>Show to customer</Text>
           </Row>
           {canTag && (
             <Pressable onPress={() => setTagging((v) => !v)} hitSlop={8}>
@@ -488,7 +494,7 @@ function Timeline({ t }: { t: TicketDetail }) {
     qa_requested: "shield",
     qa_approved: "check-circle",
     qa_rejected: "corner-up-left",
-    payment: "dollar-sign",
+    payment: "check-square",
     part_added: "package",
   };
   const tone: Record<string, string> = { qa_approved: C.ok, qa_rejected: C.bad, payment: C.ok, qa_requested: C.info };

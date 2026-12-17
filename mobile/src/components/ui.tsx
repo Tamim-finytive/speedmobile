@@ -161,7 +161,7 @@ export function Empty({ icon = "inbox", title, body }: { icon?: IconName; title:
 export function StagePill({ stage, big }: { stage: Stage; big?: boolean }) {
   const t = STAGE_TONE[stage];
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: t.bg, paddingHorizontal: big ? 12 : 10, height: big ? 30 : 24, borderRadius: R.pill, alignSelf: "flex-start" }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: t.bg, paddingHorizontal: big ? 12 : 10, minHeight: big ? 30 : 24, borderRadius: R.pill, alignSelf: "flex-start" }}>
       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: t.fg, opacity: 0.8 }} />
       <Text style={{ color: t.fg, fontSize: big ? 14 : 12.5, fontWeight: "600" }}>{STAGE_LABEL[stage]}</Text>
     </View>
@@ -179,7 +179,7 @@ export function Badge({ text, tone = "neutral" }: { text: string; tone?: "neutra
   } as const;
   const [bg, fg] = map[tone];
   return (
-    <View style={{ backgroundColor: bg, paddingHorizontal: 8, height: 22, borderRadius: 6, justifyContent: "center", alignSelf: "flex-start" }}>
+    <View style={{ backgroundColor: bg, paddingHorizontal: 8, minHeight: 22, borderRadius: 6, justifyContent: "center", alignSelf: "flex-start" }}>
       <Text style={{ color: fg, fontSize: 12, fontWeight: "700" }}>{text}</Text>
     </View>
   );

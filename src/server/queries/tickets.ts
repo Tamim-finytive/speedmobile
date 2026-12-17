@@ -98,7 +98,7 @@ export async function listTickets(opts: {
   if (opts.from && ymd.test(opts.from)) where.push(gte(tickets.receivedAt, new Date(`${opts.from}T00:00:00+05:30`)));
   if (opts.to && ymd.test(opts.to)) where.push(sql`${tickets.receivedAt} < (${opts.to}::date + 1)::timestamp at time zone 'Asia/Kolkata'`);
   if (opts.balanceDue)
-    where.push(sql`coalesce(${tickets.finalAmount}, ${tickets.estimatedCost}, 0) > ${tickets.advancePaid}`, inArray(tickets.stage, OPEN_STAGES));
+    where.push(sql`coalesce(${tickets.finalAmount}, ${tickets.estimatedCost}, 0) > ${tickets.advancePaid}`, inArray(tickets.stage, [...OPEN_STAGES, "delivered"]));
   switch (opts.view ?? "open") {
     case "open":
       where.push(inArray(tickets.stage, OPEN_STAGES));

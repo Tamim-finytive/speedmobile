@@ -6,6 +6,7 @@ import { useToast } from "@/components/toast";
 import { Button, Chip, Input, KeyboardAvoid, Label, Row } from "@/components/ui";
 import { DevicePicker } from "@/components/device-picker";
 import { api, ApiError, type DeviceModel } from "@/lib/api";
+import { moneyText } from "@/lib/format";
 import { success } from "@/lib/haptics";
 import { C, S } from "@/lib/theme";
 
@@ -70,10 +71,10 @@ export default function NewInventoryItem() {
       </Row>
       <Row gap={10}>
         <View style={{ flex: 1 }}>
-          <Input label="Cost ₹" value={f.costPrice} onChangeText={set("costPrice")} keyboardType="decimal-pad" />
+          <Input label="Cost ₹" value={f.costPrice} onChangeText={(v) => set("costPrice")(moneyText(v))} keyboardType="decimal-pad" />
         </View>
         <View style={{ flex: 1 }}>
-          <Input label="Sells at ₹" value={f.sellPrice} onChangeText={set("sellPrice")} keyboardType="decimal-pad" />
+          <Input label="Sells at ₹" value={f.sellPrice} onChangeText={(v) => set("sellPrice")(moneyText(v))} keyboardType="decimal-pad" />
         </View>
       </Row>
       <Row gap={10}>

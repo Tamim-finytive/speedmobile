@@ -78,7 +78,7 @@ export function StockScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={T.h2}>{g.category}</Text>
                   <Text style={T.small}>
-                    {g.count} items · {g.units} units{g.low ? ` · ${g.low} low` : ""}
+                    {g.count} {g.count === 1 ? "item" : "items"} · {g.units} units{g.low ? ` · ${g.low} low` : ""}
                   </Text>
                 </View>
                 {g.low > 0 && <Badge text={`${g.low} LOW`} tone="bad" />}

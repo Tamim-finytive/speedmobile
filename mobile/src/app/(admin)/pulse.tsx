@@ -36,6 +36,7 @@ export default function PulseScreen() {
       >
         <AppHeader headline={!t ? "Pulse" : issues ? `${issues} need attention` : "All running smoothly"} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: S.lg }}>
+          <Button title="Find a job" icon="search" variant="secondary" size="sm" onPress={() => router.push("/search")} />
           <Button title="Analytics" icon="bar-chart-2" variant="secondary" size="sm" onPress={() => router.push("/analytics")} />
           <Button title="QA desk" icon="shield" variant="secondary" size="sm" onPress={() => router.push("/qa-desk")} />
           <Button title="Warranty" icon="award" variant="secondary" size="sm" onPress={() => router.push("/warranty-search")} />
@@ -85,7 +86,7 @@ export default function PulseScreen() {
           ))}
         </View>
 
-        <SectionTitle title="Team on duty" />
+        <SectionTitle title="Staff accounts" />
         <Pressable onPress={() => router.navigate("/team")}>
           <Card style={{ flexDirection: "row", justifyContent: "space-around" }}>
             <Count label="Front desk" value={data?.staff.frontDesk} />
@@ -130,7 +131,7 @@ function Mini({ label, value, tone }: { label: string; value: number; tone?: str
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: R.sm, paddingVertical: 10, alignItems: "center" }}>
       <Text style={{ fontSize: 22, fontWeight: "800", color: tone ?? C.ink, fontVariant: ["tabular-nums"] }}>{value}</Text>
-      <Text style={{ fontSize: 11.5, color: C.muted, fontWeight: "600" }}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} style={{ fontSize: 11.5, color: C.muted, fontWeight: "600" }}>{label}</Text>
     </View>
   );
 }

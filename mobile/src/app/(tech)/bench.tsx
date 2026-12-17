@@ -37,8 +37,9 @@ export default function BenchScreen() {
   });
 
   const mine = [...(data?.mine ?? [])].sort(benchSort);
-  const active = mine.filter((t) => !["done", "awaiting_approval", "awaiting_parts"].includes(t.stage));
+  const active = mine.filter((t) => !["done", "quality_check", "awaiting_approval", "awaiting_parts"].includes(t.stage));
   const waiting = mine.filter((t) => t.stage === "awaiting_approval" || t.stage === "awaiting_parts");
+  const atQa = mine.filter((t) => t.stage === "quality_check");
   const ready = mine.filter((t) => t.stage === "done");
   const overdue = mine.filter((t) => urgencyOf(t) === "overdue").length;
   const dueToday = mine.filter((t) => urgencyOf(t) === "today").length;
@@ -57,6 +58,7 @@ export default function BenchScreen() {
                 {overdue > 0 && <Badge text={`${overdue} OVERDUE`} tone="bad" />}
                 {dueToday > 0 && <Badge text={`${dueToday} DUE TODAY`} tone="warn" />}
                 {waiting.length > 0 && <Badge text={`${waiting.length} WAITING`} />}
+                {atQa.length > 0 && <Badge text={`${atQa.length} AT QA`} tone="info" />}
                 {ready.length > 0 && <Badge text={`${ready.length} READY`} tone="ok" />}
               </Row>
             )
@@ -79,6 +81,17 @@ export default function BenchScreen() {
             <SectionTitle title="Waiting on customer or parts" />
             <View style={{ gap: S.md }}>
               {waiting.map((t) => (
+                <TicketCard key={t.id} t={t} showCustomer={false} />
+              ))}
+            </View>
+          </>
+        )}
+
+        {atQa.length > 0 && (
+          <>
+            <SectionTitle title="At the QA desk" />
+            <View style={{ gap: S.md }}>
+              {atQa.map((t) => (
                 <TicketCard key={t.id} t={t} showCustomer={false} />
               ))}
             </View>
@@ -131,7 +144,7 @@ export default function BenchScreen() {
               </Card>
             ))}
           </View>
-        ) : (
+        ) : isLoading ? null : (
           <Text style={T.small}>Every job in your branch has a specialist.</Text>
         )}
       </ScrollView>

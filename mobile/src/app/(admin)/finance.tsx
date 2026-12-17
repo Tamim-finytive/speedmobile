@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppHeader } from "@/components/app-header";
@@ -61,6 +61,9 @@ export default function FinanceScreen() {
   const branches = useQuery({ queryKey: ["branches"], queryFn: () => api<BranchRow[]>("admin/branches") });
   const qs = new URLSearchParams({ period, ...(branch ? { branch } : {}) });
   const res = useQuery({ queryKey: ["finance", period, branch], queryFn: () => api<Finance>(`admin/finance?${qs}`), placeholderData: keepPreviousData });
+  // Tabs stay open in the background, so ask for fresh figures each time this one is opened.
+  const { refetch } = res;
+  useFocusEffect(useCallback(() => void refetch(), [refetch]));
   const d = res.data;
   const t = d?.totals;
 

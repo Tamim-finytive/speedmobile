@@ -42,14 +42,14 @@ export default function TeamScreen() {
         <AppHeader headline={flagged ? `${flagged} need attention` : "All on track"} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           <Stat label="Open" value={c?.open} />
-          <Stat label="On bench" value={c?.inProgress} />
+          <Stat label="In progress" value={c?.inProgress} />
           <Stat label="Ready" value={c?.ready} tone={C.ok} />
           <Stat label="In today" value={c?.receivedToday} />
         </View>
         <Row gap={10}>
-          <Button title="Analytics" icon="bar-chart-2" variant="secondary" style={{ flex: 1 }} onPress={() => router.push("/analytics")} />
-          <Button title="Action log" icon="list" variant="secondary" style={{ flex: 1 }} onPress={() => router.push("/action-log")} />
-          <Button title="Warranty" icon="award" variant="secondary" style={{ flex: 1 }} onPress={() => router.push("/warranty-search")} />
+          <Button title="Analytics" variant="secondary" size="sm" style={{ flex: 1, paddingHorizontal: 6 }} onPress={() => router.push("/analytics")} />
+          <Button title="Action log" variant="secondary" size="sm" style={{ flex: 1, paddingHorizontal: 6 }} onPress={() => router.push("/action-log")} />
+          <Button title="Warranty" variant="secondary" size="sm" style={{ flex: 1, paddingHorizontal: 6 }} onPress={() => router.push("/warranty-search")} />
         </Row>
 
         <SectionTitle title="Escalations" />

@@ -38,9 +38,9 @@ yarn-error.*
 
 example
 
-# generated native folders
+# The android folder is committed, so the app builds in Android Studio straight after a clone.
+# Build output inside it is ignored by android/.gitignore.
 /ios
-/android
 
 # local env (dev-only API URL; never baked into release builds)
 .env*.local

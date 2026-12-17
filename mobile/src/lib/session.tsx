@@ -1,12 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, setToken, setUnauthorizedHandler, tokenStore, type Me } from "./api";
+import { api, ApiError, setToken, setUnauthorizedHandler, tokenStore, type Me } from "./api";
 
 type Session = {
-  status: "loading" | "signed-out" | "signed-in";
+  status: "loading" | "offline" | "signed-out" | "signed-in";
   me: Me | null;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Try the saved sign-in again after opening with no connection. */
+  retry: () => Promise<void>;
 };
 
 const Ctx = createContext<Session | null>(null);
@@ -24,21 +26,25 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setStatus("signed-out");
   }, [qc]);
 
-  // Restore a saved session on launch; any 401 later drops back to sign-in.
+  /** Restore the saved session. Only a refused token signs out; no connection keeps it and offers a retry. */
+  const restore = useCallback(async () => {
+    const saved = await tokenStore.get().catch(() => null);
+    if (!saved) return setStatus("signed-out");
+    setToken(saved);
+    try {
+      setMe(await api<Me>("me"));
+      setStatus("signed-in");
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 401 || e.status === 403)) await reset();
+      else setStatus("offline");
+    }
+  }, [reset]);
+
+  // Any 401 later drops back to sign-in.
   useEffect(() => {
     setUnauthorizedHandler(() => void reset());
-    (async () => {
-      const saved = await tokenStore.get().catch(() => null);
-      if (!saved) return setStatus("signed-out");
-      setToken(saved);
-      try {
-        setMe(await api<Me>("me"));
-        setStatus("signed-in");
-      } catch {
-        await reset();
-      }
-    })();
-  }, [reset]);
+    void (async () => restore())();
+  }, [reset, restore]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const r = await api<{ token: string; me: Me }>("session", { body: { email, password } });
@@ -53,7 +59,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     await reset();
   }, [reset]);
 
-  const value = useMemo(() => ({ status, me, signIn, signOut }), [status, me, signIn, signOut]);
+  const value = useMemo(() => ({ status, me, signIn, signOut, retry: restore }), [status, me, signIn, signOut, restore]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

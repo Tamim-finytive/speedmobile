@@ -109,7 +109,7 @@ export default function ImportScreen() {
       )}
       {rows.length > 0 && (
         <Card style={{ gap: 6 }}>
-          <Text style={T.bodyStrong}>{rows.length} rows ready</Text>
+          <Text style={T.bodyStrong}>{rows.length} {rows.length === 1 ? "row" : "rows"} ready</Text>
           {rows.slice(0, 5).map((r, i) => (
             <Text key={i} style={T.small} numberOfLines={1}>
               {[r.category, r.device || r.model, r.name, r.quantity && `× ${r.quantity}`].filter(Boolean).join(" · ")}
@@ -119,7 +119,7 @@ export default function ImportScreen() {
         </Card>
       )}
       <Button
-        title={`Import ${rows.length || ""} rows`}
+        title={rows.length ? `Import ${rows.length} ${rows.length === 1 ? "row" : "rows"}` : "Import"}
         icon="upload"
         size="lg"
         disabled={!rows.length || ((branches.data?.length ?? 0) > 1 && !branchId && !rows.every((r) => r.branch))}

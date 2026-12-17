@@ -52,7 +52,7 @@ export default function StaffDetail() {
       </Text>
 
       <Card style={{ paddingVertical: 6 }}>
-        <KV k="Sign-in email" v={s.email} />
+        <KV k="Login ID" v={s.email.replace("@speedmobiles.local", "")} />
         <KV k="Mobile" v={s.phone ?? "—"} />
       </Card>
 
@@ -100,7 +100,7 @@ export default function StaffDetail() {
         </Row>
         <Text style={T.small}>They’ll be signed out and must use the new password. Share it privately.</Text>
       </Card>
-      <Text style={[T.small, { textAlign: "center", marginTop: S.lg }]}>Role and branch changes apply at their next sign-in.</Text>
+      <Text style={[T.small, { textAlign: "center", marginTop: S.lg }]}>Changing the role or branches signs them out. They sign in again to continue.</Text>
       </ScrollView>
     </KeyboardAvoid>
   );

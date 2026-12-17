@@ -6,6 +6,7 @@ import "server-only";
  *   the same queries / services / ticketCaps as the website — no parallel business logic.
  */
 import { and, eq, isNull } from "drizzle-orm";
+import { amountError, isRealDate, rupeesToPaise } from "@/lib/utils";
 import { db } from "@/db";
 import { branches, customers, tickets, users } from "@/db/schema";
 import { loginEmail } from "@/lib/login-id";
@@ -76,7 +77,9 @@ function toForm(obj: Record<string, unknown>) {
   const f = new FormData();
   for (const [k, v] of Object.entries(obj)) {
     if (v === undefined || v === null || v === false) continue;
-    if (Array.isArray(v)) v.forEach((x) => f.append(k, String(x)));
+    // Lists of objects (the intake checklist) travel as JSON; plain lists repeat the key.
+    if (Array.isArray(v) && v.some((x) => x && typeof x === "object")) f.set(k, JSON.stringify(v));
+    else if (Array.isArray(v)) v.forEach((x) => f.append(k, String(x)));
     else if (v === true) f.set(k, "on");
     else if (typeof v === "object") f.set(k, JSON.stringify(v));
     else f.set(k, String(v));
@@ -122,6 +125,8 @@ async function ticketPayload(actor: Actor, id: string) {
   const reveals = caps.revealCredentials ? await recentReveals(id) : [];
   return {
     ...rest,
+    // The bill is front-desk business too.
+    ...(actor.role === "technician" && { estimatedCost: null, finalAmount: null, advancePaid: 0, advanceMode: null, advanceReference: null }),
     customer: actor.role === "technician" ? { ...t.customer, notes: null } : t.customer,
     // Payments are front-desk business; technicians see the job, not the cash drawer.
     payments: caps.payment || actor.role !== "technician" ? t.payments : [],
@@ -157,7 +162,7 @@ export async function signIn(req: Request) {
     return json({ ok: false, message: "Too many attempts. Please wait a few minutes." }, 429);
   }
   const { email, password } = (await req.json().catch(() => ({}))) as { email?: string; password?: string };
-  if (!email || !password) return json({ ok: false, message: "Enter your email and password." }, 400);
+  if (!email || !password) return json({ ok: false, message: "Enter your login ID and password." }, 400);
   try {
     const r = await auth.api.signInEmail({ body: { email: loginEmail(email), password } });
     const u = r.user as { id: string; name: string; role?: string | null; branchId?: string | null };
@@ -178,13 +183,16 @@ export async function signOut(req: Request) {
 
 on("GET", "me", undefined, async ({ actor }) => json(await me(actor)));
 
+/** Technicians see the work, not the price. */
+const noPrice = <T extends { estimatedCost: number | null }>(t: T) => ({ ...t, estimatedCost: null });
+
 /** Role-shaped home screen in one round trip. */
 on("GET", "home", undefined, async ({ actor }) => {
   const scope = scopeOf(actor);
   const notifications = await unreadCount(actor.id);
   if (actor.role === "technician") {
     const [queue, tagged] = await Promise.all([getTechQueue(actor.id, scope), getTaggedInbox(actor.id)]);
-    return json({ kind: "bench", mine: queue.mine, unassigned: queue.unassigned, taggedUnread: tagged.filter((t) => !t.acknowledgedAt).length, notifications });
+    return json({ kind: "bench", mine: queue.mine.map(noPrice), unassigned: queue.unassigned.map(noPrice), taggedUnread: tagged.filter((t) => !t.acknowledgedAt).length, notifications });
   }
   if (actor.role === "front_desk") {
     void purgeExpiredCredentials().catch(() => undefined);
@@ -480,15 +488,17 @@ on("PATCH", "inventory/:id", STOCK, async ({ actor, params, body }) => {
 on("POST", "inventory/:id/receive", STOCK, async ({ actor, params, body }) => {
   const b = await body();
   const date = str(b.purchaseDate);
-  const cost = b.costPrice == null || b.costPrice === "" ? null : Math.round(Number(b.costPrice) * 100);
+  const badCost = amountError(str(b.costPrice));
+  if (badCost) return json({ ok: false, message: badCost, errors: { costPrice: [badCost] } }, 400);
+  if (date && !isRealDate(date)) return json({ ok: false, message: "That purchase date isn’t on the calendar.", errors: { purchaseDate: ["Check the date."] } }, 400);
   try {
     const r = await stockInCore(actor, params[0], {
       quantity: Number(b.quantity),
       batchNo: str(b.batchNo),
       supplier: strOrNull(b.supplier),
-      purchaseDate: /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T12:00:00+05:30`) : null,
+      purchaseDate: date ? new Date(`${date}T12:00:00+05:30`) : null,
       warrantyMonths: b.warrantyMonths == null || b.warrantyMonths === "" ? null : Number(b.warrantyMonths),
-      costPrice: cost != null && Number.isFinite(cost) ? cost : null,
+      costPrice: rupeesToPaise(str(b.costPrice)),
       productCodes: Array.isArray(b.productCodes) ? b.productCodes.map(String).filter(Boolean) : str(b.productCodes).split(/[\n,;]+/).map((c) => c.trim()).filter(Boolean),
       note: strOrNull(b.note),
     });
@@ -547,10 +557,11 @@ on("GET", "customers/by-mobile/:mobile", DESK, async ({ params }) => {
   });
   return json(c ? await ticketActions.findCustomerByMobile(mobile) : null);
 });
-on("GET", "customers/:id", DESK, async ({ params }) => {
+on("GET", "customers/:id", DESK, async ({ actor, params }) => {
   const c = UUID.test(params[0]) ? await getCustomer(params[0]) : null;
   if (!c) throw new HttpError(404, "Customer not found.");
-  return json(c);
+  // A customer may visit several branches, but their jobs stay with the branch that has them.
+  return json({ ...c, tickets: c.tickets.filter((t) => inScope(actor, t.branchId)) });
 });
 
 /* ── admin ────────────────────────────────────────────────────────────── */

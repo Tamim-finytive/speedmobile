@@ -63,7 +63,8 @@
           "faceIDPermission": "Confirm it's you before showing a customer's device passcode."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "./plugins/with-live-font-scale"
     ],
     "experiments": {
       "typedRoutes": false,

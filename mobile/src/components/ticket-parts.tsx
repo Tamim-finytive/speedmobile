@@ -231,7 +231,7 @@ export function StageSheet({ visible, onClose, current, stages, onPick }: {
           />
           {note.trim().length > 0 && (
             <Row style={{ justifyContent: "space-between" }}>
-              <Text style={T.body}>Show note to customer</Text>
+              <Text style={T.body} onPress={() => setShowCustomer((v) => !v)}>Show note to customer</Text>
               <Switch value={showCustomer} onValueChange={setShowCustomer} trackColor={{ true: C.ok }} />
             </Row>
           )}
